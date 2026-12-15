@@ -5105,5 +5105,278 @@ render = function () {
   if (state.mixed && state.screen === "quiz") fixMixBack();
 };
 </script>
+  <script>
+// ===== PATCH: темы (Känslor / Väder / Himmel och rymd) =====
+// Данные каждой темы лежат отдельно, при выборе темы подставляются в общие переменные.
+const THEMES = {
+  kanslor: {
+    id: "kanslor",
+    icon: "🕯️",
+    title: ["Känslor", "Чувства", "Feelings"],
+    desc: ["Känslor, humör och vardagliga tillstånd", "Эмоции, настроения и повседневные состояния", "Feelings, moods and everyday states"],
+    groups: VOCABULARY_GROUPS.slice(),
+    ex: Object.assign({}, EXAMPLES),
+    ru: Object.assign({}, RU_EXAMPLES),
+    en: Object.assign({}, EN_DATA)
+  },
+  vader: {
+    id: "vader",
+    icon: "🌦️",
+    title: ["Väder", "Погода", "Weather"],
+    desc: ["Sol, regn, snö, vind och årstider", "Солнце, дождь, снег, ветер и времена года", "Sun, rain, snow, wind and seasons"],
+    groups: [], ex: {}, ru: {}, en: {}
+  },
+  rymd: {
+    id: "rymd",
+    icon: "🌌",
+    title: ["Himmel och rymd", "Небо и космос", "Sky and space"],
+    desc: ["Stjärnor, planeter och rymden", "Звёзды, планеты и космос", "Stars, planets and space"],
+    groups: [], ex: {}, ru: {}, en: {}
+  }
+};
+state.theme = "kanslor";
+
+// Добавление группы слов в тему. Порядок в строке:
+// [svСущ, svПрил, svОбъяснение, svПример, ruСущ, ruПрил, ruОбъяснение, ruПример, enСущ, enПрил, enОбъяснение, enПример]
+function addThemeGroup(themeId, g) {
+  const th = THEMES[themeId];
+  const e = g.title;
+  E.push(e);
+  e.forEach((s) => MAP.set(s, e));
+  const words = [];
+  g.rows.forEach((r) => {
+    words.push({
+      svSubstantiv: r[0], svAdjektiv: r[1], svExplanation: r[2],
+      ruSubstantiv: r[4], ruAdjektiv: r[5], ruExplanation: r[6]
+    });
+    th.ex[r[0]] = r[3];
+    th.ru[r[0]] = r[7];
+    th.en[r[0]] = { n: r[8], a: r[9], e: r[10], x: r[11] };
+  });
+  th.groups.push({ id: th.groups.length + 1, title: e[0], icon: g.icon, kind: g.kind || "", words: words });
+}
+
+// Подставляет данные выбранной темы в общие переменные
+function applyTheme(id) {
+  const th = THEMES[id];
+  VOCABULARY_GROUPS.splice(0, VOCABULARY_GROUPS.length, ...th.groups);
+  [[EXAMPLES, th.ex], [RU_EXAMPLES, th.ru], [EN_DATA, th.en]].forEach((pair) => {
+    Object.keys(pair[0]).forEach((k) => { delete pair[0][k]; });
+    Object.assign(pair[0], pair[1]);
+  });
+  state.theme = id;
+  document.title = th.title[0] + " — Svensk ordlista";
+}
+
+function selectTheme(id) {
+  applyTheme(id);
+  state.screen = "courses";
+  render();
+}
+
+function goToCourses() {
+  state.screen = "courses";
+  render();
+}
+
+// ---------- Главная: выбор темы ----------
+renderHomeScreen = function () {
+  const tile = (th) => {
+    const n = th.groups.length;
+    const w = th.groups.reduce((s, g) => s + g.words.length, 0);
+    const ready = n > 0;
+    const info = ready
+      ? n + " " + mixT("kategorier", "категорий", "categories") + " • " + w + " " + mixT("ord", "слов", "words")
+      : mixT("Snart", "Скоро", "Coming soon");
+    return (
+      "<button " + (ready ? 'onclick="selectTheme(\'' + th.id + '\')"' : "disabled") +
+      ' class="w-full p-5 rounded-3xl frost-card ' + (ready ? "frost-card-hover cursor-pointer" : "opacity-60 cursor-not-allowed") + ' text-left flex items-center gap-4">' +
+      '<div class="w-14 h-14 shrink-0 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center text-3xl">' + th.icon + "</div>" +
+      '<div class="flex-1"><h3 class="text-xl font-bold text-white mb-1">' + th.title[IDX[state.ui]] + "</h3>" +
+      '<p class="text-xs text-slate-300">' + th.desc[IDX[state.ui]] + "</p>" +
+      '<p class="text-xs text-slate-400 mt-1">' + info + "</p></div>" +
+      '<span class="text-sky-300">' + (ready ? "→" : "") + "</span></button>"
+    );
+  };
+  return (
+    '<div class="w-full max-w-md mx-auto text-center fade-in">' +
+    '<div class="mb-6 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sky-400/10 border border-sky-300/20 text-sky-200 text-xs font-medium tracking-wide uppercase">' +
+    "<span>❄️</span><span>Svensk ordlista</span></div>" +
+    '<div class="space-y-3">' + Object.keys(THEMES).map((k) => tile(THEMES[k])).join("") + "</div></div>"
+  );
+};
+
+// ---------- Экран выбора курса внутри темы ----------
+function renderCourses() {
+  const th = THEMES[state.theme];
+  const name = th.title[IDX[state.ui]];
+  const t = (c, flag, code, d) =>
+    '<button onclick="startCourse(\'' + c + '\')" class="w-full p-5 rounded-3xl frost-card frost-card-hover text-left cursor-pointer flex items-center gap-4">' +
+    '<div class="w-14 h-14 shrink-0 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center text-3xl">' + flag + "</div>" +
+    '<div class="flex-1"><div class="flex items-center gap-2 mb-1"><h3 class="text-xl font-bold text-white">' + name + "</h3>" +
+    '<span class="px-2 py-0.5 rounded-full bg-sky-400/20 border border-sky-300/30 text-sky-100 text-xs font-bold">' + code + "</span></div>" +
+    '<p class="text-xs text-slate-300">' + d + "</p></div>" +
+    '<span class="text-sky-300">→</span></button>';
+  return (
+    '<div class="w-full max-w-md mx-auto fade-in">' +
+    '<div class="mb-6 flex items-center justify-between">' +
+    renderBackButton("goToHome()", mixT("Tillbaka", "Назад", "Back")) +
+    '<span class="text-2xl">' + th.icon + "</span></div>" +
+    '<div class="space-y-3">' +
+    t("se", "🇸🇪", "SE", mixT("Bara svenska, kort utan vändning", "Только шведский, карточки без переворота", "Swedish only, cards do not flip")) +
+    t("ru", "🇷🇺", "RU", mixT("Svenska med ryska på baksidan", "Шведский, на обороте русский", "Swedish with Russian on the back")) +
+    t("en", "🇬🇧", "EN", mixT("Svenska med engelska på baksidan", "Шведский, на обороте английский", "Swedish with English on the back")) +
+    "</div></div>"
+  );
+}
+
+// ---------- Мелкие правки экранов ----------
+function fixModeScreen() {
+  const th = THEMES[state.theme];
+  const sp = appEl.querySelector("span.uppercase");
+  if (sp) sp.textContent = th.title[IDX[state.ui]];
+  const b = appEl.querySelector('button[onclick="goToHome()"]');
+  if (b) b.setAttribute("onclick", "goToCourses()");
+}
+
+function fixVerbLabels() {
+  const g = getSelectedGroup();
+  if (!g || g.kind !== "verb") return;
+  const lab = [mixT("Verb", "Глагол", "Verb"), mixT("Former", "Формы", "Forms")];
+  appEl.querySelectorAll(".flip-face .my-auto .uppercase").forEach((el, i) => {
+    el.textContent = lab[i % 2];
+  });
+}
+
+const _render7 = render;
+render = function () {
+  if (state.screen === "courses") {
+    appEl.innerHTML = renderCourses();
+    flagify(appEl);
+    markSwitch();
+    return;
+  }
+  _render7();
+  if (state.screen === "mode") fixModeScreen();
+  if (state.screen === "study") fixVerbLabels();
+};
+
+render();
+</script>
+<script>
+// ===== VÄDER, часть 1: группы 1-3 =====
+// Порядок: [svСущ, svПрил, svОбъяснение, svПример, ruСущ, ruПрил, ruОбъяснение, ruПример, enСущ, enПрил, enОбъяснение, enПример]
+
+addThemeGroup("vader", {
+  title: ["Grundväder", "Основная погода", "Basic weather"],
+  icon: "🌤️",
+  rows: [
+    ["Sol", "Solig", "Den stora stjärnan som ger oss ljus och värme under dagen.", "Solen skiner över hela stan i dag.",
+     "Солнце", "Солнечный", "Яркий свет и тепло, которые мы видим на небе днём.", "Сегодня над всем городом светит солнце.",
+     "Sun", "Sunny", "The bright light and warmth we see in the sky during the day.", "The sun is shining over the whole town today."],
+    ["Regn", "Regnig", "Vattendroppar som faller från himlen.", "Det blev regn mitt i picknicken.",
+     "Дождь", "Дождливый", "Капли воды, которые падают с неба.", "Посреди пикника пошёл дождь.",
+     "Rain", "Rainy", "Drops of water that fall from the sky.", "Rain came in the middle of the picnic."],
+    ["Snö", "Snöig", "Små vita iskristaller som faller från himlen när det är kallt.", "Snön låg tjock på taken.",
+     "Снег", "Снежный", "Белые ледяные кристаллы, которые падают с неба в мороз.", "Снег лежал толстым слоем на крышах.",
+     "Snow", "Snowy", "Small white ice crystals that fall from the sky when it is cold.", "The snow lay thick on the roofs."],
+    ["Vind", "Blåsig", "Luft som rör sig utomhus.", "Vinden tog min hatt.",
+     "Ветер", "Ветреный", "Движение воздуха на улице.", "Ветер сорвал мою шляпу.",
+     "Wind", "Windy", "Air moving around outdoors.", "The wind took my hat."],
+    ["Dimma", "Dimmig", "Tunna moln nära marken som gör att man ser dåligt.", "Dimman låg tät över sjön.",
+     "Туман", "Туманный", "Тонкие облака у земли, из-за которых плохо видно.", "Густой туман лежал над озером.",
+     "Fog", "Foggy", "Thin cloud near the ground that makes it hard to see.", "The fog lay thick over the lake."],
+    ["Dis", "Disig", "En lätt slöja i luften som gör sikten lite sämre.", "Det var dis över fälten på morgonen.",
+     "Дымка", "Подёрнутый дымкой", "Лёгкая пелена в воздухе, из-за которой чуть хуже видно.", "Утром над полями стояла дымка.",
+     "Haze", "Hazy", "A light veil in the air that makes it a bit harder to see.", "There was haze over the fields in the morning."],
+    ["Åska", "Åskig", "Ett kraftigt ljud på himlen som hörs efter en blixt.", "Åskan mullrade långt borta.",
+     "Гром", "Грозовой", "Громкий звук в небе, который слышен после молнии.", "Вдалеке прогремел гром.",
+     "Thunder", "Thundery", "A loud sound in the sky that is heard after lightning.", "The thunder rumbled far away."],
+    ["Blixt", "Blixtrande", "Ett starkt ljus på himlen under ett åskväder.", "En blixt lyste upp hela natten.",
+     "Молния", "Сверкающий", "Яркая вспышка света в небе во время грозы.", "Молния осветила всю ночь.",
+     "Lightning", "Flashing", "A bright flash of light in the sky during a thunderstorm.", "A flash of lightning lit up the whole night."],
+    ["Moln", "Molnig", "Grå eller vita ansamlingar av vattendroppar högt upp på himlen.", "Ett mörkt moln drev in över bergen.",
+     "Облако", "Облачный", "Серые или белые скопления капель воды высоко в небе.", "Тёмное облако приплыло к горам.",
+     "Cloud", "Cloudy", "Grey or white masses of water droplets high up in the sky.", "A dark cloud drifted in over the mountains."],
+    ["Himmel", "Klar, mulen", "Allt som syns ovanför oss när vi tittar upp.", "Himlen var alldeles blå i morse.",
+     "Небо", "Ясный, пасмурный", "Всё, что мы видим над собой, когда смотрим вверх.", "Утром небо было совершенно голубым.",
+     "Sky", "Clear, overcast", "Everything we see above us when we look up.", "The sky was completely blue this morning."],
+    ["Dagg", "Daggvåt", "Små vattendroppar som bildas på gräs och blad på morgonen.", "Gräset var vått av dagg.",
+     "Роса", "Покрытый росой", "Маленькие капли воды, которые утром появляются на траве и листьях.", "Трава была мокрой от росы.",
+     "Dew", "Dewy", "Tiny drops of water that form on grass and leaves in the morning.", "The grass was wet with dew."],
+    ["Rimfrost", "Rimmad", "Tunna vita iskristaller som bildas på ytor när det är kallt och fuktigt.", "Rimfrost täckte grenarna i morse.",
+     "Иней", "Покрытый инеем", "Тонкие белые кристаллики льда, которые появляются на поверхностях в холодную влажную погоду.", "Иней покрыл ветки сегодня утром.",
+     "Hoarfrost", "Frosted", "Thin white ice crystals that form on surfaces when it is cold and damp.", "Hoarfrost covered the branches this morning."]
+  ]
+});
+
+addThemeGroup("vader", {
+  title: ["Nederbörd", "Осадки", "Precipitation"],
+  icon: "🌧️",
+  rows: [
+    ["Duggregn", "Duggande", "Mycket fint och lätt regn.", "Ett duggregn föll över staden.",
+     "Морось", "Моросящий", "Очень мелкий и лёгкий дождь.", "Над городом висела морось.",
+     "Drizzle", "Drizzly", "Very fine, light rain.", "A drizzle fell over the town."],
+    ["Regnskur", "Skurig", "Ett kort men ganska kraftigt regn.", "En regnskur kom och gick på tio minuter.",
+     "Кратковременный дождь", "С короткими ливнями", "Короткий, но довольно сильный дождь.", "Кратковременный дождь пришёл и ушёл за десять минут.",
+     "Rain shower", "Showery", "A short but fairly heavy rain.", "A rain shower came and went within ten minutes."],
+    ["Störtregn", "Ösande", "Mycket kraftigt regn som faller på kort tid.", "Störtregnet gjorde gatorna till floder.",
+     "Ливень", "Проливной", "Очень сильный дождь, который льёт за короткое время.", "Ливень превратил улицы в реки.",
+     "Downpour", "Torrential", "Very heavy rain that falls in a short time.", "The downpour turned the streets into rivers."],
+    ["Snöfall", "Snörik", "När snö faller ner från himlen under en längre stund.", "Snöfallet höll i sig hela natten.",
+     "Снегопад", "Снежный, обильный снегом", "Когда снег долго падает с неба.", "Снегопад продолжался всю ночь.",
+     "Snowfall", "Snow-heavy", "When snow falls from the sky for a longer while.", "The snowfall lasted all night."],
+    ["Snöstorm", "Yrande", "Kraftig snö tillsammans med hård vind.", "Vi fastnade i en snöstorm på vägen hem.",
+     "Снежная буря", "Метельный", "Сильный снегопад вместе с резким ветром.", "По дороге домой мы попали в снежную бурю.",
+     "Snowstorm", "Whirling", "Heavy snow together with strong wind.", "We got caught in a snowstorm on the way home."],
+    ["Hagel", "Frusen", "Små hårda isklumpar som faller från himlen, ofta vid åska.", "Hagel smattrade mot bilens tak.",
+     "Град", "Замёрзший", "Маленькие твёрдые комочки льда, падающие с неба, часто во время грозы.", "Град стучал по крыше машины.",
+     "Hail", "Frozen", "Small hard lumps of ice that fall from the sky, often during a thunderstorm.", "Hail rattled against the roof of the car."],
+    ["Slask", "Slaskig", "Blöt snö som smälter, ofta blandad med regn.", "Det var slask överallt på trottoaren.",
+     "Слякоть", "Слякотный", "Мокрый тающий снег, часто смешанный с дождём.", "На тротуаре повсюду была слякоть.",
+     "Slush", "Slushy", "Wet melting snow, often mixed with rain.", "There was slush all over the pavement."],
+    ["Regnbåge", "Regnbågsfärgad", "En färgad båge på himlen som syns när solen skiner genom regn.", "En regnbåge syntes efter skuren.",
+     "Радуга", "Радужный", "Цветная дуга на небе, которую видно, когда солнце светит сквозь дождь.", "После ливня появилась радуга.",
+     "Rainbow", "Rainbow-coloured", "A coloured arc in the sky seen when the sun shines through rain.", "A rainbow appeared after the shower."]
+  ]
+});
+
+addThemeGroup("vader", {
+  title: ["Temperatur och årstider", "Температура и времена года", "Temperature and seasons"],
+  icon: "🌡️",
+  rows: [
+    ["Värme", "Varm", "Hög temperatur i luften.", "Värmen var tryckande på eftermiddagen.",
+     "Тепло, жара", "Тёплый", "Высокая температура воздуха.", "Днём стояла давящая жара.",
+     "Warmth, heat", "Warm", "A high temperature in the air.", "The heat was oppressive in the afternoon."],
+    ["Kyla", "Kall", "Låg temperatur i luften.", "Kylan kom tidigt i år.",
+     "Холод", "Холодный", "Низкая температура воздуха.", "В этом году холод наступил рано.",
+     "Cold", "Cold", "A low temperature in the air.", "The cold came early this year."],
+    ["Frost", "Frostig", "När temperaturen går under noll grader och vatten fryser.", "Frosten förstörde blommorna i trädgården.",
+     "Мороз", "Морозный", "Когда температура опускается ниже нуля и вода замерзает.", "Мороз погубил цветы в саду.",
+     "Frost", "Frosty", "When the temperature drops below zero and water freezes.", "The frost destroyed the flowers in the garden."],
+    ["Värmebölja", "Het", "Flera dagar i rad med ovanligt hög temperatur.", "Under värmeböljan sökte alla skugga.",
+     "Волна жары", "Знойный", "Несколько дней подряд с необычно высокой температурой.", "Во время волны жары все искали тень.",
+     "Heatwave", "Scorching", "Several days in a row with unusually high temperatures.", "During the heatwave everyone looked for shade."],
+    ["Köldknäpp", "Bitande", "En kort period med mycket kall väderlek.", "Köldknäppen kom i mitten av januari.",
+     "Резкое похолодание", "Лютый", "Короткий период очень холодной погоды.", "Резкое похолодание пришло в середине января.",
+     "Cold snap", "Biting", "A short period of very cold weather.", "The cold snap arrived in mid-January."],
+    ["Tö", "Mild", "När det blir varmare än noll grader och snö och is börjar smälta.", "Det blev tö i mars.",
+     "Оттепель", "Мягкий", "Когда температура поднимается выше нуля и снег со льдом начинают таять.", "В марте наступила оттепель.",
+     "Thaw", "Mild", "When it gets warmer than zero degrees and snow and ice start to melt.", "A thaw set in in March."],
+    ["Vår", "Vårlig", "Årstiden efter vintern då snön smälter och naturen vaknar.", "På våren blommar de första blommorna.",
+     "Весна", "Весенний", "Время года после зимы, когда тает снег и природа просыпается.", "Весной расцветают первые цветы.",
+     "Spring", "Spring-like", "The season after winter when snow melts and nature wakes up.", "The first flowers bloom in spring."],
+    ["Sommar", "Sommarlig", "Den varmaste årstiden med långa, ljusa dagar.", "Vi badar i sjön varje sommar.",
+     "Лето", "Летний", "Самое тёплое время года с длинными светлыми днями.", "Каждое лето мы купаемся в озере.",
+     "Summer", "Summery", "The warmest season with long, bright days.", "We swim in the lake every summer."],
+    ["Höst", "Höstlig", "Årstiden mellan sommar och vinter då löven faller.", "På hösten blir kvällarna mörka tidigt.",
+     "Осень", "Осенний", "Время года между летом и зимой, когда падают листья.", "Осенью вечера рано темнеют.",
+     "Autumn", "Autumnal", "The season between summer and winter when leaves fall.", "In autumn the evenings get dark early."],
+    ["Vinter", "Vintrig", "Den kallaste årstiden med snö och korta dagar.", "Vintern i norr är lång och mörk.",
+     "Зима", "Зимний", "Самое холодное время года со снегом и короткими днями.", "Зима на севере длинная и тёмная.",
+     "Winter", "Wintry", "The coldest season with snow and short days.", "Winter in the north is long and dark."]
+  ]
+});
+</script>
 </body>
 </html>
