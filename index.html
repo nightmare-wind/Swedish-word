@@ -4517,5 +4517,46 @@ render = function () {
 };
 document.documentElement.lang = { se: "sv", ru: "ru", en: "en" }[state.ui];
 </script>
+  <script>
+// Флаги рисуются как SVG, поэтому не зависят от шрифтов устройства
+const FLAG_SVG = {
+  "🇷🇺": '<svg viewBox="0 0 3 2" width="100%" height="100%" preserveAspectRatio="none"><rect width="3" height="2" fill="#fff"/><rect y="0.667" width="3" height="0.667" fill="#0039a6"/><rect y="1.333" width="3" height="0.667" fill="#d52b1e"/></svg>',
+  "🇸🇪": '<svg viewBox="0 0 16 10" width="100%" height="100%" preserveAspectRatio="none"><rect width="16" height="10" fill="#006aa7"/><rect x="5" width="2" height="10" fill="#fecc00"/><rect y="4" width="16" height="2" fill="#fecc00"/></svg>',
+  "🇬🇧": '<svg viewBox="0 0 60 30" width="100%" height="100%" preserveAspectRatio="none"><rect width="60" height="30" fill="#012169"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#c8102e" stroke-width="2"/><path d="M30,0 V30 M0,15 H60" stroke="#fff" stroke-width="10"/><path d="M30,0 V30 M0,15 H60" stroke="#c8102e" stroke-width="6"/></svg>'
+};
+const FLAG_RE = /(🇷🇺|🇸🇪|🇬🇧)/;
+
+function flagify(root) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) {
+    if (FLAG_RE.test(walker.currentNode.nodeValue)) nodes.push(walker.currentNode);
+  }
+  nodes.forEach((n) => {
+    const frag = document.createDocumentFragment();
+    n.nodeValue.split(FLAG_RE).forEach((part) => {
+      if (FLAG_SVG[part]) {
+        const s = document.createElement("span");
+        s.style.cssText =
+          "display:inline-block;width:1.3em;height:.87em;vertical-align:-.12em;border-radius:2px;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.3);";
+        s.innerHTML = FLAG_SVG[part];
+        frag.appendChild(s);
+      } else if (part) {
+        frag.appendChild(document.createTextNode(part));
+      }
+    });
+    n.parentNode.replaceChild(frag, n);
+  });
+}
+
+flagify(switchBar);
+
+const _render5 = render;
+render = function () {
+  _render5();
+  flagify(appEl);
+};
+render();
+</script>
 </body>
 </html>
