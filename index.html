@@ -3369,5 +3369,226 @@
       render();
     };
   </script>
+  <style>
+  /* Фикс: карточка растёт по высоте самой длинной стороны, текст не вылезает */
+  .flip-inner { display: grid; min-height: 340px; }
+  .flip-face { position: relative !important; inset: auto !important; grid-area: 1 / 1; height: auto !important; min-height: 340px; gap: 1rem; }
+  .flip-face p, .flip-face div, .quiz-option span { overflow-wrap: anywhere; word-break: normal; }
+  .example-box { padding: .75rem .9rem; border-radius: .9rem; background: rgba(125,211,252,.08); border: 1px solid rgba(125,211,252,.2); }
+</style>
+
+<script>
+// ===== Примеры предложений (ключ = svSubstantiv). Недостающие слова просто без примера =====
+const EXAMPLES = {
+  // Группа 1
+  "Glädje": "Barnens skratt fyllde rummet med glädje.",
+  "Lycka": "Hon grät av lycka när hon fick nyheten.",
+  "Entusiasm": "Han pratade med stor entusiasm om sin nya resa.",
+  "Stolthet": "Jag kände stolthet när min dotter tog examen.",
+  "Tacksamhet / Tacksamhetskänsla": "Jag känner stor tacksamhet för all hjälp.",
+  "Lättnad": "Vilken lättnad att provet äntligen är över!",
+  "Befrielse": "Det var en befrielse att lämna det jobbet.",
+  "Förväntan / Förväntansfullhet": "Barnen väntade med förväntan på julafton.",
+  "Positivitet": "Hennes positivitet smittar av sig på alla.",
+  "Förhoppning": "Vi lever med förhoppning om bättre tider.",
+  "Tillfredsställelse": "Han kände tillfredsställelse efter ett väl utfört arbete.",
+  "Belåtenhet": "Hon log med belåtenhet när middagen blev klar.",
+  "Förnöjsamhet": "Det finns en tyst förnöjsamhet i att ha det man behöver.",
+  "Upprymdhet": "Efter vinsten var stämningen full av upprymdhet.",
+  "Taggning": "Jag har så mycket taggning inför helgens fest!",
+  "Pepp": "Det är mycket pepp i laget inför matchen.",
+  "Rolighet": "Det var full rolighet på kalaset.",
+  "Förtjusning": "Hon utbrast i förtjusning när hon såg presenten.",
+  "Eufori": "Segern väckte en våg av eufori i publiken.",
+  "Ysterhet": "Valpens ysterhet gjorde alla glada.",
+  "Välbehag": "Han suckade av välbehag i det varma badet.",
+  // Группа 2
+  "Sorg": "Familjen är i sorg efter att farfar gick bort.",
+  "Ledsamhet": "Ledsamheten låg som en tung filt över henne.",
+  "Melankoli": "Höstregnet fyllde honom med melankoli.",
+  "Svårmod": "Under långa vintrar föll han ofta i svårmod.",
+  "Modfälldhet": "Efter tre misslyckanden greps hon av modfälldhet.",
+  "Besvikelse": "Jag kunde inte dölja min besvikelse över resultatet.",
+  "Grämelse": "Hennes grämelse över misstaget varade i veckor.",
+  "Ensamhet": "Ensamhet kan kännas värst på kvällarna.",
+  "Ensamhetskänsla": "Trots alla människor växte ensamhetskänslan inom honom.",
+  "Saknad": "Jag känner en stor saknad efter min mormor.",
+  "Längtan": "Hon har en stark längtan efter havet.",
+  "Hemsjukdom / Hemlängtan": "Efter en månad utomlands kom hemlängtan.",
+  "Hopplöshet": "Hopplösheten tog över när ingen svarade.",
+  "Uppgivenhet": "Med uppgivenhet i rösten sa han att det var kört.",
+  "Förtvivlan": "I sin förtvivlan ringde hon till sin syster.",
+  "Ånger": "Jag känner ånger över vad jag sa.",
+  "Tomhet": "Efter flytten fanns det en tomhet i lägenheten.",
+  "Negativitet": "Hans ständiga negativitet gör mötena tunga.",
+  "Överväldigande": "Allt kändes överväldigande den dagen.",
+  // Группа 3
+  "Ilska": "Hans ilska exploderade när bilen inte startade.",
+  "Vrede": "Folkets vrede riktades mot beslutet.",
+  "Raseri": "Han slog igen dörren i raseri.",
+  "Upprördhet": "Upprördheten i hennes röst gick inte att ta miste på.",
+  "Irritation": "Hon suckade med tydlig irritation.",
+  "Förargelse": "Brevet väckte stor förargelse i byn.",
+  "Förtret": "Till min förtret var butiken stängd.",
+  "Retlighet": "Sömnbrist gör mig full av retlighet.",
+  "Frustration": "Frustrationen växte när datorn hängde sig igen.",
+  "Surhet": "Hans surhet på morgonen smittade av sig.",
+  "Grinighet": "Barnets grinighet berodde på tröttheten.",
+  "Gnällighet": "Jag orkar inte med hans ständiga gnällighet.",
+  "Otålighet": "Hon trummade med fingrarna av otålighet.",
+  "Bitterhet": "Det fanns bitterhet i hans röst.",
+  "Förbittring": "Hon bar på en djup förbittring i många år.",
+  "Missnöje": "Kunderna uttryckte sitt missnöje med servicen.",
+  "Avund / Avundsjuka": "Avundsjuka kan förstöra en vänskap.",
+  "Missunnsamhet": "Missunnsamhet är när man inte unnar andra framgång.",
+  "Svartsjuka": "Hans svartsjuka skapade bråk i förhållandet.",
+  "Antipati": "Jag kände genast antipati mot honom.",
+  "Förakt": "Hon såg på honom med förakt.",
+  "Avsmak": "Han vände bort blicken med avsmak.",
+  "Avsky": "Jag har en djup avsky för lögner.",
+  // Группа 4
+  "Rädsla": "Rädsla för mörker är vanlig hos barn.",
+  "Skräck": "Hon skrek i skräck när ljuset slocknade.",
+  "Panik": "Det utbröt panik i folkmassan.",
+  "Chock": "Beskedet kom som en chock.",
+  "Oro": "Jag känner oro när du inte svarar.",
+  "Oro inför framtiden": "Hon bär på en oro inför framtiden.",
+  "Ångest": "Han fick ångest inför presentationen.",
+  "Ängslan": "Det fanns ängslan i hennes blick.",
+  "Nervositet": "Nervositeten släppte när han började tala.",
+  "Stress": "Stressen på jobbet är för hög just nu.",
+  "Press": "Han känner press att prestera.",
+  "Förväntningspress": "Förväntningspressen från familjen är stor.",
+  "Överbelastning": "Hon led av överbelastning på jobbet.",
+  "Utbrändhet": "Utbrändhet kräver lång tid av vila.",
+  "Osäkerhet": "Det råder osäkerhet om framtiden.",
+  "Otrygghet": "Mörka gator väcker otrygghet.",
+  "Trygghet": "Barn behöver trygghet hemma.",
+  "Tvekan": "Utan tvekan sa hon ja.",
+  "Obeslutsamhet": "Hans obeslutsamhet försenade allt.",
+  "Ambivalens": "Jag känner ambivalens inför flytten.",
+  "Förvirring": "Förvirringen var total i korridoren.",
+  "Vilsenhet": "Efter skilsmässan kände han vilsenhet.",
+  "Maktlöshet": "Hon kände maktlöshet inför situationen.",
+  "Otillräcklighet": "Han plågades av en känsla av otillräcklighet.",
+  "Självtvivel": "Självtvivel hindrade henne från att söka jobbet."
+};
+
+// ===== Добавление примера на карточку =====
+function addExamples() {
+  const word = getActiveWords()[state.studyIndex];
+  const ex = word && EXAMPLES[word.svSubstantiv];
+  if (!ex) return;
+  const front = document.querySelector(".flip-face:not(.flip-back)");
+  if (!front) return;
+  const box = document.createElement("div");
+  box.className = "example-box";
+  box.innerHTML =
+    '<div class="text-xs uppercase tracking-wider text-sky-300/80 font-semibold mb-1">Exempel</div>' +
+    '<p class="text-sm sm:text-base text-sky-100 italic leading-relaxed">' + ex + "</p>";
+  front.insertBefore(box, front.lastElementChild);
+}
+
+// ===== Новый экран: выбор типа теста =====
+function renderQuizTypeScreen() {
+  return `
+    <div class="w-full max-w-xl mx-auto fade-in">
+      <div class="mb-6 flex items-center justify-between">
+        ${renderBackButton("goToMode()")}
+        <span class="text-xs uppercase tracking-widest text-sky-200/70 font-semibold">Test</span>
+      </div>
+      <div class="text-center mb-8">
+        <h2 class="text-2xl sm:text-3xl font-bold text-white mb-2">Välj typ av test</h2>
+        <p class="text-slate-300 text-sm sm:text-base">Выбери тип теста</p>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+        <button onclick="setQuizLang('sv')" class="p-7 rounded-3xl frost-card frost-card-hover text-left cursor-pointer flex flex-col justify-between group">
+          <div>
+            <div class="w-12 h-12 rounded-2xl bg-sky-400/20 border border-sky-300/30 flex items-center justify-center text-2xl mb-5">🇸🇪</div>
+            <h3 class="text-xl font-semibold text-white mb-2">Helt på svenska</h3>
+            <p class="text-sm text-slate-300 leading-relaxed">Svenskt ord ↔ svensk förklaring. Всё на шведском.</p>
+          </div>
+          <div class="mt-6 text-sm font-medium text-sky-300">Välj kategori →</div>
+        </button>
+        <button onclick="setQuizLang('ru')" class="p-7 rounded-3xl frost-card frost-card-hover text-left cursor-pointer flex flex-col justify-between group">
+          <div>
+            <div class="w-12 h-12 rounded-2xl bg-amber-400/20 border border-amber-300/30 flex items-center justify-center text-2xl mb-5">🇷🇺</div>
+            <h3 class="text-xl font-semibold text-white mb-2">Svenska + Русский</h3>
+            <p class="text-sm text-slate-300 leading-relaxed">Шведское слово → русское объяснение. Шведское объяснение → русское слово.</p>
+          </div>
+          <div class="mt-6 text-sm font-medium text-amber-300">Välj kategori →</div>
+        </button>
+      </div>
+    </div>`;
+}
+
+state.quizLang = "sv";
+function setQuizLang(lang) {
+  state.quizLang = lang;
+  state.screen = "groups";
+  render();
+}
+
+// ===== Переопределения =====
+const _selectMode = selectMode;
+selectMode = function (mode) {
+  if (mode === "quiz" && state.screen === "mode") {
+    state.mode = "quiz";
+    state.screen = "quiztype";
+    render();
+  } else {
+    _selectMode(mode);
+  }
+};
+
+const _render = render;
+render = function () {
+  if (state.screen === "quiztype") {
+    appEl.innerHTML = renderQuizTypeScreen();
+    return;
+  }
+  _render();
+  if (state.screen === "study") addExamples();
+};
+
+const _startQuiz = startQuiz;
+startQuiz = function () {
+  if (state.quizLang !== "ru") return _startQuiz();
+
+  const group = getSelectedGroup();
+  const pool = group.words.length >= 4 ? group.words : VOCABULARY_GROUPS.flatMap((g) => g.words);
+
+  state.quizQuestions = shuffleArray(getActiveWords()).map((word, index) => {
+    const wordToDef = index % 2 === 0;
+    const label = (w) => (wordToDef ? w.ruExplanation : w.ruSubstantiv);
+    const seen = new Set([label(word)]);
+    const others = [];
+    for (const w of shuffleArray(pool)) {
+      if (others.length >= 3) break;
+      const l = label(w);
+      if (w.svSubstantiv === word.svSubstantiv || seen.has(l)) continue;
+      seen.add(l);
+      others.push(w);
+    }
+    const options = shuffleArray([word, ...others]).map((o) => ({
+      label: label(o),
+      isCorrect: o.svSubstantiv === word.svSubstantiv
+    }));
+    return {
+      type: wordToDef ? "sv-word-ru-def" : "sv-def-ru-word",
+      promptTitle: wordToDef ? "Какое объяснение подходит к слову?" : "Какое русское слово подходит к объяснению?",
+      promptMain: wordToDef ? `${word.svSubstantiv} • ${word.svAdjektiv}` : `”${word.svExplanation}”`,
+      options
+    };
+  });
+
+  state.quizIndex = 0;
+  state.quizScore = 0;
+  state.quizAnswered = false;
+  state.selectedOptionIndex = null;
+  state.screen = "quiz";
+  render();
+};
+</script>
 </body>
 </html>
