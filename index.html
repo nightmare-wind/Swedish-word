@@ -4192,6 +4192,330 @@ renderQuizResultScreen = function () {
   return html;
 };
 </script>
+<style>
+  #app { padding-top: 4rem !important; }
+  #ui-switch { position: fixed; top: .6rem; right: .6rem; z-index: 50; display: flex; gap: .25rem; padding: .25rem; border-radius: .9rem; background: rgba(255,255,255,.08); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,.16); }
+  #ui-switch button { padding: .35rem .6rem; border-radius: .65rem; font-size: .75rem; font-weight: 600; color: #cbd5e1; cursor: pointer; background: transparent; border: 0; white-space: nowrap; }
+  #ui-switch button.active { background: rgba(125,211,252,.25); color: #fff; }
+</style>
 
+<script>
+// ================= ДАННЫЕ АНГЛИЙСКОГО (заполняются следующими блоками) =================
+// Формат: "Glädje": { n: "Joy", a: "Happy", e: "explanation", x: "example sentence" }
+const EN_DATA = {};
+
+// ================= СЛОВАРЬ ИНТЕРФЕЙСА: [SE, RU, EN, ...алиасы] =================
+const IDX = { se: 0, ru: 1, en: 2 };
+const E = [
+  ["Svensk ordlista","Шведский словарь","Swedish wordlist","Svensk–Rysk Ordlista"],
+  ["Känslor","Чувства","Feelings"],
+  ["Känslor, humör och vardagliga tillstånd","Эмоции, настроения и повседневные состояния","Feelings, moods and everyday states"],
+  ["Bara svenska, kort utan vändning","Только шведский, карточки без переворота","Swedish only, cards do not flip"],
+  ["Svenska med ryska på baksidan","Шведский, на обороте русский","Swedish with Russian on the back"],
+  ["Svenska med engelska på baksidan","Шведский, на обороте английский","Swedish with English on the back"],
+  ["Öppna","Открыть","Open"],
+  ["Tillbaka","Назад","Back"],
+  ["Vad vill du göra idag?","Что хочешь сделать сегодня?","What would you like to do today?"],
+  ["Välj om du vill träna med gloskort eller testa dina kunskaper","Выбери: тренироваться с карточками или проверить знания","Practise with flashcards or test your knowledge"],
+  ["Förberedelse","Подготовка","Study"],
+  ["Kort med substantiv, adjektiv, förklaring och exempel.","Карточки: существительное, прилагательное, объяснение и пример.","Cards with noun, adjective, explanation and example.","Vändbara kort med substantiv, adjektiv och förklaring på svenska och ryska."],
+  ["Börja träna","Начать","Start practising"],
+  ["Starta test","Начать тест","Start test"],
+  ["Matcha ord med rätt förklaring och se direkt vad som är rätt eller fel.","Сопоставляй слова с верными объяснениями и сразу видь результат.","Match words with the right explanation and see instantly what is right or wrong."],
+  ["Välj kategori","Выбрать категорию","Choose category"],
+  ["Test","Тест","Test"],
+  ["Välj en kategori","Выбери категорию","Choose a category"],
+  ["Välj en kategori för att öva på orden","Выбери категорию, чтобы потренировать слова","Pick a category to practise the words"],
+  ["Välj en kategori för att starta testet","Выбери категорию, чтобы начать тест","Pick a category to start the test"],
+  ["Alla grupper","Все группы","All groups"],
+  ["Välj en del (cirka 10 ord per omgång)","Выбери часть (около 10 слов за раз)","Choose a part (about 10 words per round)"],
+  ["Starta →","Начать →","Start →"],
+  ["Delar","Части","Parts"],
+  ["🇸🇪 Svenska","🇸🇪 Шведский","🇸🇪 Swedish"],
+  ["🇷🇺 Ryska","🇷🇺 Русский","🇷🇺 Russian"],
+  ["🇬🇧 Engelska","🇬🇧 Английский","🇬🇧 English"],
+  ["Klicka för att vända ↻","Нажми, чтобы перевернуть ↻","Tap to flip ↻"],
+  ["Klicka för att vända tillbaka ↻","Нажми, чтобы вернуть ↻","Tap to flip back ↻"],
+  ["Substantiv","Существительное","Noun"],
+  ["Adjektiv","Прилагательное","Adjective"],
+  ["Förklaring","Объяснение","Explanation"],
+  ["Exempel","Пример","Example"],
+  ["← Föregående","← Назад","← Previous"],
+  ["Vänd kort","Перевернуть","Flip card"],
+  ["Nästa →","Далее →","Next →"],
+  ["Slutför ✓","Завершить ✓","Finish ✓"],
+  ["Bra jobbat!","Отлично!","Well done!"],
+  ["Du har gått igenom alla","Ты прошёл все","You went through all"],
+  ["Gå igenom igen ↻","Пройти ещё раз ↻","Go through again ↻"],
+  ["Välj ett annat ämne","Выбрать другую тему","Choose another topic"],
+  ["Vilken förklaring passar till ordet?","Какое объяснение подходит к слову?","Which explanation fits the word?"],
+  ["Vilket ord passar till förklaringen?","Какое слово подходит к объяснению?","Which word fits the explanation?"],
+  ["Vilket ryskt ord passar till förklaringen?","Какое русское слово подходит к объяснению?","Which Russian word fits the explanation?"],
+  ["Vilken engelsk förklaring passar till ordet?","Какое английское объяснение подходит к слову?","Which English explanation fits the word?"],
+  ["Vilket engelskt ord passar till förklaringen?","Какое английское слово подходит к объяснению?","Which English word fits the explanation?"],
+  ["Nästa fråga →","Следующий вопрос →","Next question →"],
+  ["Visa resultat ✨","Показать результат ✨","Show result ✨"],
+  ["✓ Rätt","✓ Верно","✓ Correct"],
+  ["✕ Fel","✕ Неверно","✕ Wrong"],
+  ["🔁 Felen","🔁 Ошибки","🔁 Mistakes"],
+  ["Bra kämpat!","Хорошая попытка!","Nice effort!"],
+  ["Perfekt resultat!","Идеальный результат!","Perfect score!"],
+  ["Mycket bra jobbat!","Очень хорошая работа!","Great job!"],
+  ["Gör om testet ↻","Пройти тест заново ↻","Retake the test ↻"],
+  ["Engelsk översättning kommer snart","Английский перевод скоро появится","English translation coming soon"],
+  ["Glädje, positivitet och uppåtrus","Радость, позитив и подъём","Joy, positivity and excitement"],
+  ["Sorg, längtan och nedstämdhet","Печаль, тоска и подавленность","Sadness, longing and low mood"],
+  ["Ilska, irritation och motvilja","Злость, раздражение и неприязнь","Anger, irritation and aversion"],
+  ["Rädsla, oro och osäkerhet","Страх, тревога и неуверенность","Fear, worry and insecurity"],
+  ["Kroppens tillstånd, energi och hälsa","Состояние тела, энергия и здоровье","Body state, energy and health"],
+  ["Relationer och sociala känslor","Отношения и социальные чувства","Relationships and social feelings"],
+  ["Motivation, fokus och handlingskraft","Мотивация, фокус и решительность","Motivation, focus and drive"],
+  ["Karaktärsdrag, beteende och inre balans","Черты характера, поведение и внутренний баланс","Character, behaviour and inner balance"]
+];
+const MAP = new Map();
+E.forEach((e) => e.forEach((s) => MAP.set(s, e)));
+
+const R = (re, se, ru, en) => [re, [se, ru, en]];
+const RULES = [
+  R(/^Grupp (\d+)$/, "Grupp $1", "Группа $1", "Group $1"),
+  R(/^(\d+) ord totalt$/, "$1 ord totalt", "$1 слов всего", "$1 words in total"),
+  R(/^(\d+) ord med förklaringar$/, "$1 ord med förklaringar", "$1 слов с объяснениями", "$1 words with explanations"),
+  R(/^(\d+) ord$/, "$1 ord", "$1 слов", "$1 words"),
+  R(/^(\d+) delar$/, "$1 delar", "$1 частей", "$1 parts"),
+  R(/^(\d+) kategorier$/, "$1 kategorier", "$1 категорий", "$1 categories"),
+  R(/^Del (\d+)$/, "Del $1", "Часть $1", "Part $1"),
+  R(/^Ord (\d+[–-]\d+)$/, "Ord $1", "Слова $1", "Words $1"),
+  R(/^Kort (\d+) av (\d+)$/, "Kort $1 av $2", "Карточка $1 из $2", "Card $1 of $2"),
+  R(/^Fråga (\d+) av (\d+)$/, "Fråga $1 av $2", "Вопрос $1 из $2", "Question $1 of $2"),
+  R(/^Frågor kvar: (\d+)$/, "Frågor kvar: $1", "Осталось вопросов: $1", "Questions left: $1"),
+  R(/^i Del (\d+) av$/, "i Del $1 av", "в части $1 из", "in Part $1 of"),
+  R(/^Nästa del \(Del (\d+)\) →$/, "Nästa del (Del $1) →", "Следующая часть (часть $1) →", "Next part (Part $1) →"),
+  R(/^(\d+)% rätt svar$/, "$1% rätt svar", "$1% верных ответов", "$1% correct"),
+  R(/^✕ Fel: (\d+)$/, "✕ Fel: $1", "✕ Неверно: $1", "✕ Wrong: $1"),
+  R(/^✓ Rätt: (\d+)$/, "✓ Rätt: $1", "✓ Верно: $1", "✓ Correct: $1"),
+  R(/^Träna bara på felen \((\d+)\) ↻ · Пройти ошибки$/, "Träna bara på felen ($1) ↻", "Повторить только ошибки ($1) ↻", "Practise only mistakes ($1) ↻")
+];
+const LAGE = ["Läge", "Режим", "Mode"];
+
+function tx(t, ui) {
+  const i = IDX[ui];
+  const e = MAP.get(t);
+  if (e) return e[i];
+  const lm = t.match(/^Läge: (.+)$/);
+  if (lm) return LAGE[i] + ": " + tx(lm[1], ui);
+  for (const [re, arr] of RULES) {
+    const m = t.match(re);
+    if (m) return arr[i].replace(/\$(\d)/g, (_, k) => m[k]);
+  }
+  if (t.indexOf(" • ") > -1) return t.split(" • ").map((s) => tx(s, ui)).join(" • ");
+  return t;
+}
+
+function translateApp() {
+  const ui = state.ui;
+  const walker = document.createTreeWalker(appEl, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach((n) => {
+    const raw = n.nodeValue;
+    const t = raw.trim();
+    if (!t) return;
+    const p = n.parentElement;
+    if (!p) return;
+    if (p.closest(".my-auto") && !p.classList.contains("uppercase")) return;
+    if (p.tagName === "P" && p.closest(".flip-face")) return;
+    const qo = p.closest(".quiz-option");
+    if (qo && p === qo.firstElementChild) return;
+    const qc = p.closest(".frost-card.mb-5");
+    if (qc && p === qc.children[1]) return;
+    const out = tx(t, ui);
+    if (out !== t) n.nodeValue = raw.replace(t, () => out);
+  });
+}
+
+// ================= ПЕРЕКЛЮЧАТЕЛЬ ЯЗЫКА ИНТЕРФЕЙСА =================
+state.ui = "ru";
+try { state.ui = localStorage.getItem("kanslor-ui") || "ru"; } catch (e) {}
+state.course = "ru";
+
+const switchBar = document.createElement("div");
+switchBar.id = "ui-switch";
+switchBar.innerHTML =
+  '<button data-ui="ru" onclick="setUi(\'ru\')">🇷🇺 RU</button>' +
+  '<button data-ui="se" onclick="setUi(\'se\')">🇸🇪 SE</button>' +
+  '<button data-ui="en" onclick="setUi(\'en\')">🇬🇧 EN</button>';
+document.body.appendChild(switchBar);
+
+function setUi(l) {
+  state.ui = l;
+  try { localStorage.setItem("kanslor-ui", l); } catch (e) {}
+  document.documentElement.lang = { se: "sv", ru: "ru", en: "en" }[l];
+  render();
+}
+function markSwitch() {
+  switchBar.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b.dataset.ui === state.ui));
+}
+
+// ================= ГЛАВНАЯ: ТРИ КУРСА =================
+function startCourse(c) {
+  state.course = c;
+  state.screen = "mode";
+  render();
+}
+
+renderHomeScreen = function () {
+  const total = VOCABULARY_GROUPS.reduce((s, g) => s + g.words.length, 0);
+  const tile = (c, flag, code, descKey) => `
+    <button onclick="startCourse('${c}')" class="w-full p-5 rounded-3xl frost-card frost-card-hover text-left cursor-pointer flex items-center gap-4">
+      <div class="w-14 h-14 shrink-0 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center text-3xl">${flag}</div>
+      <div class="flex-1">
+        <div class="flex items-center gap-2 mb-1">
+          <h3 class="text-xl font-bold text-white">Känslor</h3>
+          <span class="px-2 py-0.5 rounded-full bg-sky-400/20 border border-sky-300/30 text-sky-100 text-xs font-bold">${code}</span>
+        </div>
+        <p class="text-xs text-slate-300">${descKey}</p>
+      </div>
+      <span class="text-sky-300">→</span>
+    </button>`;
+  return `
+    <div class="w-full max-w-md mx-auto text-center fade-in">
+      <div class="mb-6 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sky-400/10 border border-sky-300/20 text-sky-200 text-xs font-medium tracking-wide uppercase">
+        <span>❄️</span><span>Svensk ordlista</span>
+      </div>
+      <div class="space-y-3">
+        ${tile("se", "🇸🇪", "SE", "Bara svenska, kort utan vändning")}
+        ${tile("ru", "🇷🇺", "RU", "Svenska med ryska på baksidan")}
+        ${tile("en", "🇬🇧", "EN", "Svenska med engelska på baksidan")}
+      </div>
+      <p class="mt-6 text-xs text-slate-400">8 kategorier • ${total} ord med förklaringar</p>
+    </div>`;
+};
+
+// ================= РЕЖИМ → ТЕСТ ЗАВИСИТ ОТ КУРСА =================
+const _selectMode4 = selectMode;
+selectMode = function (mode) {
+  if (state.screen === "mode") {
+    state.mode = mode;
+    state.quizLang = state.course === "ru" ? "ru" : "sv";
+    state.screen = "groups";
+    render();
+  } else {
+    _selectMode4(mode);
+  }
+};
+
+// ================= АНГЛИЙСКИЙ ТЕСТ =================
+function buildQuizEn() {
+  const group = getSelectedGroup();
+  const has = (w) => EN_DATA[w.svSubstantiv];
+  const words = getActiveWords().filter(has);
+  let pool = group.words.filter(has);
+  if (pool.length < 4) pool = VOCABULARY_GROUPS.flatMap((g) => g.words).filter(has);
+  if (!words.length || pool.length < 4) {
+    state.screen = "noen";
+    render();
+    return;
+  }
+  state.quizQuestions = shuffleArray(words).map((word, index) => {
+    const wordToDef = index % 2 === 0;
+    const label = (w) => (wordToDef ? EN_DATA[w.svSubstantiv].e : EN_DATA[w.svSubstantiv].n);
+    const seen = new Set([label(word)]);
+    const others = [];
+    for (const w of shuffleArray(pool)) {
+      if (others.length >= 3) break;
+      const l = label(w);
+      if (w.svSubstantiv === word.svSubstantiv || seen.has(l)) continue;
+      seen.add(l);
+      others.push(w);
+    }
+    return {
+      type: wordToDef ? "sv-word-en-def" : "sv-def-en-word",
+      promptTitle: wordToDef ? "Vilken engelsk förklaring passar till ordet?" : "Vilket engelskt ord passar till förklaringen?",
+      promptMain: wordToDef ? `${word.svSubstantiv} • ${word.svAdjektiv}` : `”${word.svExplanation}”`,
+      options: shuffleArray([word, ...others]).map((o) => ({
+        label: label(o),
+        isCorrect: o.svSubstantiv === word.svSubstantiv
+      }))
+    };
+  });
+  state.quizIndex = 0;
+  state.quizScore = 0;
+  state.quizAnswered = false;
+  state.selectedOptionIndex = null;
+  state.screen = "quiz";
+  render();
+}
+
+const _startQuiz4 = startQuiz;
+startQuiz = function () {
+  if (state.course === "en") {
+    state.quizWrong = [];
+    state.retryMode = false;
+    buildQuizEn();
+  } else {
+    state.quizLang = state.course === "ru" ? "ru" : "sv";
+    _startQuiz4();
+  }
+};
+
+// ================= КАРТОЧКИ ПО КУРСАМ =================
+function courseCards() {
+  const word = getActiveWords()[state.studyIndex];
+  const inner = document.getElementById("card-flip-inner");
+  if (!word || !inner) return;
+
+  if (state.course === "se") {
+    const back = inner.querySelector(".flip-back");
+    if (back) back.remove();
+    inner.removeAttribute("onclick");
+    inner.style.cursor = "default";
+    inner.classList.remove("is-flipped");
+    state.isFlipped = false;
+    document.querySelectorAll('button[onclick="toggleFlipCard()"]').forEach((b) => b.remove());
+    inner.querySelectorAll("span").forEach((s) => {
+      if (/Klicka för att vända/.test(s.textContent)) s.remove();
+    });
+  } else if (state.course === "en") {
+    const back = inner.querySelector(".flip-back");
+    if (!back) return;
+    const d = EN_DATA[word.svSubstantiv];
+    const badge = back.querySelector("span");
+    if (badge) badge.textContent = "🇬🇧 Engelska";
+    const n = back.querySelector(".text-3xl");
+    const a = back.querySelector(".text-xl");
+    if (n) n.textContent = d ? d.n : "—";
+    if (a) a.textContent = d ? d.a : "—";
+    const last = back.lastElementChild;
+    const p = last && last.querySelector("p");
+    if (p) p.textContent = d ? d.e : tx("Engelsk översättning kommer snart", state.ui);
+    const box = back.querySelector(".example-box");
+    if (box) {
+      if (d && d.x) box.querySelector("p").textContent = d.x;
+      else box.remove();
+    }
+  }
+}
+
+// ================= ОБЩИЙ RENDER =================
+const _render4 = render;
+render = function () {
+  if (state.screen === "noen") {
+    appEl.innerHTML = `
+      <div class="w-full max-w-md mx-auto text-center fade-in">
+        <div class="mb-6 flex justify-start">${renderBackButton("goToHome()")}</div>
+        <div class="p-8 rounded-3xl frost-card">
+          <div class="text-4xl mb-3">🇬🇧</div>
+          <p class="text-slate-200">Engelsk översättning kommer snart</p>
+        </div>
+      </div>`;
+  } else {
+    _render4();
+  }
+  if (state.screen === "study") courseCards();
+  translateApp();
+  markSwitch();
+};
+document.documentElement.lang = { se: "sv", ru: "ru", en: "en" }[state.ui];
+</script>
 </body>
 </html>
