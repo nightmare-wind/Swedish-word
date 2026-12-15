@@ -4866,5 +4866,244 @@ Object.assign(EN_DATA, {
   "Uppspelthet": {n:"Hype, high-strung excitement", a:"Hyped up, wound up", e:"Being very eager, happy or emotionally affected.", x:"The children's hype was enormous before Christmas Eve."}
 });
 </script>
+  <script>
+// ===== PATCH: озвучка карточек + смешанный тест =====
+const mixT = (se, ru, en) => ({ se: se, ru: ru, en: en }[state.ui] || en);
+
+// Новые строки интерфейса (для translateApp)
+[
+  ["Blandat test", "Смешанный тест", "Mixed test"],
+  ["Alla kategorier", "Все категории", "All categories"]
+].forEach((e) => { E.push(e); e.forEach((s) => MAP.set(s, e)); });
+
+// ---------- Всплывающая подсказка ----------
+function showToast(msg) {
+  let t = document.getElementById("toast");
+  if (!t) {
+    t = document.createElement("div");
+    t.id = "toast";
+    t.style.cssText = "position:fixed;left:50%;bottom:1.5rem;transform:translateX(-50%);z-index:60;max-width:90%;padding:.6rem 1rem;border-radius:.9rem;background:rgba(15,35,58,.96);border:1px solid rgba(255,255,255,.2);color:#fff;font-size:.8rem;text-align:center";
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.style.display = "block";
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => { t.style.display = "none"; }, 3500);
+}
+
+// ---------- Озвучка ----------
+if (window.speechSynthesis) { try { speechSynthesis.getVoices(); } catch (e) {} }
+
+function speakWord(text, lang) {
+  const ss = window.speechSynthesis;
+  if (!ss || typeof SpeechSynthesisUtterance === "undefined") {
+    showToast(mixT("Din webbläsare stöder inte uppläsning", "Браузер не поддерживает озвучку", "Your browser doesn't support speech"));
+    return;
+  }
+  ss.cancel();
+  const u = new SpeechSynthesisUtterance(text.replace(/\s*\/\s*/g, ", "));
+  u.lang = lang;
+  u.rate = 0.85;
+  const vs = ss.getVoices();
+  const base = lang.slice(0, 2).toLowerCase();
+  const v =
+    vs.find((x) => x.lang.replace("_", "-").toLowerCase() === lang.toLowerCase()) ||
+    vs.find((x) => x.lang.toLowerCase().startsWith(base));
+  if (v) u.voice = v;
+  else if (vs.length) {
+    showToast(mixT(
+      "Ingen röst för det här språket är installerad",
+      "Для этого языка не установлен голос. Добавь его в настройках устройства",
+      "No voice for this language is installed. Add one in your device settings"
+    ));
+  }
+  ss.speak(u);
+}
+
+function addSpeakButtons() {
+  const word = getActiveWords()[state.studyIndex];
+  if (!word) return;
+  const d = EN_DATA[word.svSubstantiv];
+  appEl.querySelectorAll(".flip-face").forEach((face) => {
+    const isBack = face.classList.contains("flip-back");
+    let text, lang;
+    if (!isBack) {
+      text = word.svSubstantiv + ", " + word.svAdjektiv;
+      lang = "sv-SE";
+    } else if (state.course === "ru") {
+      text = word.ruSubstantiv + ", " + word.ruAdjektiv;
+      lang = "ru-RU";
+    } else if (state.course === "en") {
+      if (!d) return;
+      text = d.n + ", " + d.a;
+      lang = "en-GB";
+    } else return;
+
+    const header = face.firstElementChild;
+    const badge = header && header.firstElementChild;
+    if (!badge) return;
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "w-8 h-8 rounded-full bg-white/10 border border-white/20 flex items-center justify-center text-sm hover:bg-white/20 cursor-pointer";
+    btn.textContent = "🔊";
+    btn.setAttribute("aria-label", mixT("Lyssna", "Озвучить", "Listen"));
+    btn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      speakWord(text, lang);
+    });
+
+    const wrap = document.createElement("div");
+    wrap.className = "flex items-center gap-2";
+    header.insertBefore(wrap, badge);
+    wrap.appendChild(badge);
+    wrap.appendChild(btn);
+  });
+}
+
+// ---------- Смешанный тест ----------
+const MIX_GROUP = { id: 0, title: "Alla kategorier", icon: "🎲", words: [] };
+const MIX_PART = { partNumber: 1, title: "Blandat test", words: [], rangeLabel: "" };
+state.mixed = false;
+state.mixedN = 10;
+
+const _getSel6 = getSelectedGroup;
+getSelectedGroup = function () { return state.mixed ? MIX_GROUP : _getSel6(); };
+const _getPart6 = getActivePart;
+getActivePart = function () { return state.mixed ? MIX_PART : _getPart6(); };
+
+const _selectGroup6 = selectGroup;
+selectGroup = function (id) {
+  if (id === 0) {
+    state.mixed = false;
+    state.screen = "groups";
+    render();
+  } else {
+    _selectGroup6(id);
+  }
+};
+
+function buildMixed(n) {
+  const c = state.course;
+  const ok = (w) => c !== "en" || !!EN_DATA[w.svSubstantiv];
+  const items = [];
+  VOCABULARY_GROUPS.forEach((g) => g.words.forEach((w) => { if (ok(w)) items.push({ w: w, g: g }); }));
+  const allWords = items.map((x) => x.w);
+
+  return shuffleArray(items).slice(0, n).map((it, i) => {
+    const word = it.w;
+    const g = it.g;
+    const toDef = i % 2 === 0;
+    let label, title;
+
+    if (c === "en") {
+      label = (w) => (toDef ? EN_DATA[w.svSubstantiv].e : EN_DATA[w.svSubstantiv].n);
+      title = toDef ? "Vilken engelsk förklaring passar till ordet?" : "Vilket engelskt ord passar till förklaringen?";
+    } else if (c === "ru") {
+      label = (w) => (toDef ? w.ruExplanation : w.ruSubstantiv);
+      title = toDef ? "Vilken förklaring passar till ordet?" : "Vilket ryskt ord passar till förklaringen?";
+    } else {
+      label = (w) => (toDef ? w.svExplanation : w.svSubstantiv + " (" + w.svAdjektiv.toLowerCase() + ")");
+      title = toDef ? "Vilken förklaring passar till ordet?" : "Vilket ord passar till förklaringen?";
+    }
+
+    const seen = new Set([label(word)]);
+    const others = [];
+    const candidates = shuffleArray(g.words.filter(ok)).concat(shuffleArray(allWords));
+    for (const w of candidates) {
+      if (others.length >= 3) break;
+      const l = label(w);
+      if (w.svSubstantiv === word.svSubstantiv || seen.has(l)) continue;
+      seen.add(l);
+      others.push(w);
+    }
+
+    return {
+      type: "mixed",
+      promptTitle: title + " • " + g.title,
+      promptMain: toDef ? word.svSubstantiv + " • " + word.svAdjektiv : "”" + word.svExplanation + "”",
+      options: shuffleArray([word].concat(others)).map((o) => ({
+        label: label(o),
+        isCorrect: o.svSubstantiv === word.svSubstantiv
+      }))
+    };
+  });
+}
+
+function startMixed(n) {
+  state.mixed = true;
+  state.mixedN = n;
+  state.quizWrong = [];
+  state.retryMode = false;
+  state.quizQuestions = buildMixed(n);
+  state.quizIndex = 0;
+  state.quizScore = 0;
+  state.quizAnswered = false;
+  state.selectedOptionIndex = null;
+  state.screen = "quiz";
+  render();
+}
+
+const _startQuiz6 = startQuiz;
+startQuiz = function () {
+  if (state.mixed) startMixed(state.mixedN || 10);
+  else _startQuiz6();
+};
+
+function openMix() { state.screen = "mixlen"; render(); }
+function mixBack() { state.screen = "groups"; render(); }
+
+function renderMixLen() {
+  const opt = (n) =>
+    '<button onclick="startMixed(' + n + ')" class="p-6 rounded-2xl frost-card frost-card-hover text-center cursor-pointer">' +
+    '<div class="text-3xl font-bold text-white mb-1">' + n + "</div>" +
+    '<div class="text-xs text-slate-300">' + mixT("frågor", "вопросов", "questions") + "</div></button>";
+  return (
+    '<div class="w-full max-w-xl mx-auto fade-in">' +
+    '<div class="mb-6 flex items-center justify-between">' +
+    renderBackButton("mixBack()", mixT("Tillbaka", "Назад", "Back")) +
+    '<span class="text-xs uppercase tracking-widest text-sky-200/70 font-semibold">' + mixT("Test", "Тест", "Test") + "</span></div>" +
+    '<div class="text-center mb-8"><div class="text-4xl mb-3">🎲</div>' +
+    '<h2 class="text-2xl sm:text-3xl font-bold text-white mb-2">' + mixT("Blandat test", "Смешанный тест", "Mixed test") + "</h2>" +
+    '<p class="text-slate-300 text-sm sm:text-base">' + mixT("Hur många frågor vill du ha?", "Сколько вопросов хочешь?", "How many questions would you like?") + "</p></div>" +
+    '<div class="grid grid-cols-3 gap-4">' + opt(10) + opt(20) + opt(30) + "</div></div>"
+  );
+}
+
+function addMixCard() {
+  const grid = appEl.querySelector(".grid");
+  if (!grid) return;
+  const b = document.createElement("button");
+  b.className = "w-full mb-4 p-5 rounded-2xl frost-card frost-card-hover text-left cursor-pointer flex items-center gap-4";
+  b.setAttribute("onclick", "openMix()");
+  b.innerHTML =
+    '<span class="w-12 h-12 shrink-0 rounded-xl bg-amber-400/20 border border-amber-300/30 flex items-center justify-center text-2xl">🎲</span>' +
+    '<div class="flex-1"><div class="text-base font-semibold text-white">' + mixT("Blandat test", "Смешанный тест", "Mixed test") + "</div>" +
+    '<div class="text-xs text-slate-300 mt-0.5">' + mixT("Ord från alla 8 kategorier på en gång", "Слова из всех 8 категорий сразу", "Words from all 8 categories at once") + "</div></div>" +
+    '<span class="text-amber-300">→</span>';
+  grid.parentNode.insertBefore(b, grid);
+}
+
+function fixMixBack() {
+  const b = appEl.querySelector('button[onclick^="selectGroup(0"]');
+  if (b && b.lastElementChild) b.lastElementChild.textContent = tx("Tillbaka", state.ui);
+}
+
+// ---------- Общий render ----------
+const _render6 = render;
+render = function () {
+  if (window.speechSynthesis) { try { speechSynthesis.cancel(); } catch (e) {} }
+  if (state.screen !== "quiz" && state.screen !== "result") state.mixed = false;
+  if (state.screen === "mixlen") {
+    appEl.innerHTML = renderMixLen();
+    markSwitch();
+    return;
+  }
+  _render6();
+  if (state.screen === "groups" && state.mode === "quiz") addMixCard();
+  if (state.screen === "study") addSpeakButtons();
+  if (state.mixed && state.screen === "quiz") fixMixBack();
+};
+</script>
 </body>
 </html>
