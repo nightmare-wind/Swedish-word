@@ -5378,5 +5378,539 @@ addThemeGroup("vader", {
   ]
 });
 </script>
+<script>
+// ===== PATCH: меню после карточек и теста, смешанный тест по теме =====
+
+function navBtn(label, onclick, style) {
+  const cls = {
+    primary: "bg-sky-400/25 border border-sky-300/40 text-white font-semibold hover:bg-sky-400/35",
+    accent: "bg-amber-400/20 border border-amber-300/40 text-amber-100 font-semibold hover:bg-amber-400/30",
+    danger: "bg-rose-400/20 border border-rose-300/40 text-rose-100 font-semibold hover:bg-rose-400/30",
+    soft: "frost-card frost-card-hover text-slate-200 font-medium"
+  }[style || "soft"];
+  return '<button onclick="' + onclick + '" class="w-full py-3.5 px-5 rounded-2xl ' + cls + ' text-sm transition-all cursor-pointer">' + label + "</button>";
+}
+
+function navStudyPart(i) { state.mode = "study"; selectPart(i); }
+function navQuizPart(i) { state.mode = "quiz"; selectPart(i); }
+function navGroups() { state.mixed = false; state.screen = "groups"; render(); }
+
+// Добавить слова в уже существующую группу темы (номер группы с 1)
+function addThemeWords(themeId, groupNo, rows) {
+  const th = THEMES[themeId];
+  const g = th.groups[groupNo - 1];
+  if (!g) return;
+  rows.forEach((r) => {
+    g.words.push({
+      svSubstantiv: r[0], svAdjektiv: r[1], svExplanation: r[2],
+      ruSubstantiv: r[4], ruAdjektiv: r[5], ruExplanation: r[6]
+    });
+    th.ex[r[0]] = r[3];
+    th.ru[r[0]] = r[7];
+    th.en[r[0]] = { n: r[8], a: r[9], e: r[10], x: r[11] };
+  });
+}
+
+// ---------- Смешанный тест: размеры зависят от темы ----------
+function mixPoolSize() {
+  return VOCABULARY_GROUPS.reduce(
+    (s, g) => s + g.words.filter((w) => state.course !== "en" || EN_DATA[w.svSubstantiv]).length, 0
+  );
+}
+
+renderMixLen = function () {
+  const N = mixPoolSize();
+  const opts = [10, 25, 50].filter((n) => n <= N);
+  const btn = (n, sub) =>
+    '<button onclick="startMixed(' + n + ')" class="w-28 p-5 rounded-2xl frost-card frost-card-hover text-center cursor-pointer">' +
+    '<div class="text-3xl font-bold text-white mb-1">' + n + "</div>" +
+    '<div class="text-xs text-slate-300">' + sub + "</div></button>";
+  let html = opts.map((n) => btn(n, mixT("frågor", "вопросов", "questions"))).join("");
+  if (N < 50 && opts.indexOf(N) === -1) html += btn(N, mixT("alla ord", "все слова", "all words"));
+  return (
+    '<div class="w-full max-w-xl mx-auto fade-in">' +
+    '<div class="mb-6 flex items-center justify-between">' +
+    renderBackButton("mixBack()", mixT("Tillbaka", "Назад", "Back")) +
+    '<span class="text-xs uppercase tracking-widest text-sky-200/70 font-semibold">' + mixT("Test", "Тест", "Test") + "</span></div>" +
+    '<div class="text-center mb-8"><div class="text-4xl mb-3">🎲</div>' +
+    '<h2 class="text-2xl sm:text-3xl font-bold text-white mb-2">' + mixT("Blandat test", "Смешанный тест", "Mixed test") + "</h2>" +
+    '<p class="text-slate-300 text-sm sm:text-base">' + mixT("Hur många frågor vill du ha?", "Сколько вопросов хочешь?", "How many questions would you like?") + "</p>" +
+    '<p class="text-xs text-slate-400 mt-2">' + N + " " + mixT("ord i temat", "слов в теме", "words in this theme") + "</p></div>" +
+    '<div class="flex justify-center gap-4">' + html + "</div></div>"
+  );
+};
+
+addMixCard = function () {
+  const grid = appEl.querySelector(".grid");
+  if (!grid) return;
+  const g = VOCABULARY_GROUPS.length;
+  const b = document.createElement("button");
+  b.className = "w-full mb-4 p-5 rounded-2xl frost-card frost-card-hover text-left cursor-pointer flex items-center gap-4";
+  b.setAttribute("onclick", "openMix()");
+  b.innerHTML =
+    '<span class="w-12 h-12 shrink-0 rounded-xl bg-amber-400/20 border border-amber-300/30 flex items-center justify-center text-2xl">🎲</span>' +
+    '<div class="flex-1"><div class="text-base font-semibold text-white">' + mixT("Blandat test", "Смешанный тест", "Mixed test") + "</div>" +
+    '<div class="text-xs text-slate-300 mt-0.5">' +
+    mixT("Ord från alla " + g + " kategorier på en gång", "Слова из всех " + g + " категорий сразу", "Words from all " + g + " categories at once") +
+    "</div></div>" + '<span class="text-amber-300">→</span>';
+  grid.parentNode.insertBefore(b, grid);
+};
+
+// ---------- Экран после карточек ----------
+renderStudyCompleteScreen = function () {
+  const group = getSelectedGroup();
+  const parts = getGroupParts(group);
+  const idx = state.selectedPartIndex;
+  const total = getActiveWords().length;
+  const hasNext = idx < parts.length - 1;
+  const b = [];
+
+  b.push(navBtn(mixT("Test för den här delen", "Тест по этой части", "Test this part") + " →", "navQuizPart(" + idx + ")", "primary"));
+  if (hasNext) {
+    b.push(navBtn(
+      mixT("Nästa del: förberedelse (Del " + (idx + 2) + ")", "Следующая часть: подготовка (часть " + (idx + 2) + ")", "Next part: study (Part " + (idx + 2) + ")") + " →",
+      "navStudyPart(" + (idx + 1) + ")", "accent"));
+  }
+  b.push(navBtn(mixT("Gå igenom igen ↻", "Пройти ещё раз ↻", "Go through again ↻"), "startStudy()"));
+  b.push(navBtn(mixT("Till delarna", "К частям", "To parts"), "selectGroup(" + group.id + ")"));
+  b.push(navBtn(mixT("Huvudmeny", "Главное меню", "Main menu"), "goToHome()"));
+
+  return (
+    '<div class="w-full max-w-md mx-auto text-center fade-in"><div class="p-8 sm:p-10 rounded-3xl frost-card">' +
+    '<div class="text-5xl mb-4">✨</div>' +
+    '<h2 class="text-2xl sm:text-3xl font-bold text-white mb-2">' + mixT("Bra jobbat!", "Отлично!", "Well done!") + "</h2>" +
+    '<p class="text-slate-300 text-sm sm:text-base mb-6">' +
+    mixT("Du har gått igenom alla ", "Ты прошёл все ", "You went through all ") + total + " " + mixT("ord", "слов", "words") +
+    " • " + mixT("Del", "Часть", "Part") + " " + (idx + 1) + " • " + tx(group.title, state.ui) + "</p>" +
+    '<div class="space-y-3">' + b.join("") + "</div></div></div>"
+  );
+};
+
+// ---------- Экран результата теста ----------
+renderQuizResultScreen = function () {
+  const group = getSelectedGroup();
+  const parts = getGroupParts(group);
+  const idx = state.selectedPartIndex;
+  const total = state.quizQuestions.length;
+  const score = state.quizScore;
+  const wrong = state.quizWrong.length;
+  const pct = total ? Math.round((score / total) * 100) : 0;
+  const mixed = state.mixed;
+  const hasNext = !mixed && idx < parts.length - 1;
+
+  let greeting = mixT("Bra kämpat!", "Хорошая попытка!", "Nice effort!");
+  let emoji = "❄️";
+  if (pct === 100) { greeting = mixT("Perfekt resultat!", "Идеальный результат!", "Perfect score!"); emoji = "🌟"; }
+  else if (pct >= 70) { greeting = mixT("Mycket bra jobbat!", "Очень хорошая работа!", "Great job!"); emoji = "✨"; }
+
+  const sub = mixed
+    ? mixT("Blandat test", "Смешанный тест", "Mixed test")
+    : tx(group.title, state.ui) + " • " + mixT("Del", "Часть", "Part") + " " + (idx + 1);
+
+  const b = [];
+  if (wrong > 0) {
+    b.push(navBtn(mixT("Träna på felen (" + wrong + ") ↻", "Работа над ошибками (" + wrong + ") ↻", "Practise mistakes (" + wrong + ") ↻"), "startRetry()", "danger"));
+  }
+  if (hasNext) {
+    b.push(navBtn(
+      mixT("Nästa del: test (Del " + (idx + 2) + ")", "Следующая часть: тест (часть " + (idx + 2) + ")", "Next part: test (Part " + (idx + 2) + ")") + " →",
+      "navQuizPart(" + (idx + 1) + ")", "primary"));
+    b.push(navBtn(
+      mixT("Nästa del: förberedelse (Del " + (idx + 2) + ")", "Следующая часть: подготовка (часть " + (idx + 2) + ")", "Next part: study (Part " + (idx + 2) + ")") + " →",
+      "navStudyPart(" + (idx + 1) + ")", "accent"));
+  }
+  b.push(navBtn(mixT("Gör om testet ↻", "Пройти тест заново ↻", "Retake the test ↻"), "startQuiz()"));
+  if (mixed) b.push(navBtn(mixT("Till kategorierna", "К категориям", "To categories"), "navGroups()"));
+  else b.push(navBtn(mixT("Till delarna", "К частям", "To parts"), "selectGroup(" + group.id + ")"));
+  b.push(navBtn(mixT("Huvudmeny", "Главное меню", "Main menu"), "goToHome()"));
+
+  return (
+    '<div class="w-full max-w-md mx-auto text-center fade-in"><div class="p-8 sm:p-10 rounded-3xl frost-card">' +
+    '<div class="text-5xl mb-4">' + emoji + "</div>" +
+    '<h2 class="text-2xl sm:text-3xl font-bold text-white mb-2">' + greeting + "</h2>" +
+    '<p class="text-slate-300 text-sm mb-6">' + sub + "</p>" +
+    '<div class="p-5 rounded-2xl bg-white/5 border border-white/10 mb-7">' +
+    '<div class="text-4xl font-bold text-sky-300 mb-1">' + score + " / " + total + "</div>" +
+    '<div class="text-xs uppercase tracking-wider text-slate-400">' +
+    pct + "% " + mixT("rätt", "верно", "correct") + " • ✕ " + mixT("Fel", "Неверно", "Wrong") + ": " + wrong + "</div></div>" +
+    '<div class="space-y-3">' + b.join("") + "</div></div></div>"
+  );
+};
+
+// ---------- Подписи на карточке по типу группы ----------
+fixVerbLabels = function () {
+  const g = getSelectedGroup();
+  if (!g || !g.kind) return;
+  const L = {
+    verb: [mixT("Verb", "Глагол", "Verb"), mixT("Former", "Формы", "Forms")],
+    adj: [mixT("Adjektiv", "Прилагательное", "Adjective"), mixT("Former", "Формы", "Forms")],
+    phrase: [mixT("Uttryck", "Выражение", "Expression"), mixT("Liknande", "Похожее", "Similar")]
+  }[g.kind];
+  if (!L) return;
+  appEl.querySelectorAll(".flip-face .my-auto .uppercase").forEach((el, i) => {
+    el.textContent = L[i % 2];
+  });
+};
+</script>
+<script>
+// ===== VÄDER, часть 2: дополнения к группам 1-3 и группа 4 =====
+// Порядок: [svСущ, svПрил, svОбъяснение, svПример, ruСущ, ruПрил, ruОбъяснение, ruПример, enСущ, enПрил, enОбъяснение, enПример]
+
+addThemeWords("vader", 1, [
+  ["Solsken", "Solbelyst", "Ljuset från solen när den skiner.", "Vi satt i solskenet och fikade.",
+   "Солнечный свет", "Залитый солнцем", "Свет солнца, когда оно светит.", "Мы сидели на солнышке и пили кофе.",
+   "Sunshine", "Sunlit", "The light from the sun when it is shining.", "We sat in the sunshine having coffee."]
+]);
+
+addThemeWords("vader", 2, [
+  ["Snöflinga", "Skir", "En liten, lätt iskristall av snö som faller ner.", "En snöflinga landade på min handske.",
+   "Снежинка", "Нежный", "Маленький лёгкий кристаллик снега, который падает вниз.", "Снежинка опустилась на мою перчатку.",
+   "Snowflake", "Delicate", "A small, light crystal of snow that falls down.", "A snowflake landed on my glove."],
+  ["Regndroppe", "Våt", "En enda vattendroppe som faller från himlen.", "Regndropparna trummade mot rutan.",
+   "Капля дождя", "Мокрый", "Одна капля воды, падающая с неба.", "Капли дождя стучали по стеклу.",
+   "Raindrop", "Wet", "A single drop of water falling from the sky.", "The raindrops drummed against the window."],
+  ["Skyfall", "Kraftig", "Extremt mycket regn som faller på mycket kort tid.", "Ett skyfall översvämmade källaren.",
+   "Очень сильный ливень", "Экстремальный", "Чрезвычайно много дождя за очень короткое время.", "Очень сильный ливень затопил подвал.",
+   "Cloudburst", "Extreme", "An extreme amount of rain falling in a very short time.", "A cloudburst flooded the basement."],
+  ["Snöby", "Byig", "En kort stund med kraftigt snöfall.", "En snöby drog förbi på tio minuter.",
+   "Снежный заряд", "Кратковременный", "Короткий период сильного снегопада.", "Снежный заряд прошёл за десять минут.",
+   "Snow flurry", "Gusty", "A short period of heavy snowfall.", "A snow flurry passed by in ten minutes."],
+  ["Isregn", "Isig", "Regn som fryser när det träffar marken och gör allt glatt.", "Isregnet gjorde vägarna livsfarligt hala.",
+   "Ледяной дождь", "Ледяной", "Дождь, который замерзает при ударе о землю и делает всё скользким.", "Из-за ледяного дождя дороги стали смертельно скользкими.",
+   "Freezing rain", "Icy", "Rain that freezes when it hits the ground and makes everything slippery.", "The freezing rain made the roads dangerously slippery."]
+]);
+
+addThemeWords("vader", 3, [
+  ["Minusgrader", "Iskall", "Temperaturer under noll.", "Det var tio minusgrader i morse.",
+   "Минусовая температура", "Ледяной", "Температура ниже нуля.", "Утром было десять градусов мороза.",
+   "Sub-zero temperatures", "Ice-cold", "Temperatures below zero.", "It was ten degrees below zero this morning."],
+  ["Plusgrader", "Frostfri", "Temperaturer över noll.", "Det är bara två plusgrader ute.",
+   "Плюсовая температура", "Без мороза", "Температура выше нуля.", "На улице всего два градуса тепла.",
+   "Above-zero temperatures", "Frost-free", "Temperatures above zero.", "It is only two degrees above zero outside."],
+  ["Hetta", "Brännande", "Mycket stark värme, ofta på sommaren.", "Hettan låg tung över staden.",
+   "Зной", "Палящий", "Очень сильная жара, чаще летом.", "Зной тяжело лежал над городом.",
+   "Heat", "Blazing", "Very strong heat, often in summer.", "The heat lay heavy over the city."],
+  ["Svalka", "Sval", "En behaglig, lite kall temperatur, särskilt efter värme.", "Vi sökte svalka i skogen.",
+   "Прохлада", "Прохладный", "Приятная слегка холодная температура, особенно после жары.", "Мы искали прохладу в лесу.",
+   "Coolness", "Cool", "A pleasant, slightly cold temperature, especially after heat.", "We looked for coolness in the forest."]
+]);
+
+addThemeGroup("vader", {
+  title: ["Vind och oväder", "Ветер и непогода", "Wind and storms"],
+  icon: "💨",
+  rows: [
+    ["Storm", "Stormig", "Mycket hård vind, ofta med regn eller snö.", "Stormen fällde flera träd i natt.",
+     "Шторм", "Штормовой", "Очень сильный ветер, часто с дождём или снегом.", "Шторм повалил этой ночью несколько деревьев.",
+     "Storm", "Stormy", "Very strong wind, often with rain or snow.", "The storm brought down several trees last night."],
+    ["Orkan", "Orkanartad", "En extremt kraftig storm med vindar över 33 meter per sekund.", "Orkanen slet av hustaken.",
+     "Ураган", "Ураганный", "Чрезвычайно сильная буря со скоростью ветра более 33 метров в секунду.", "Ураган сорвал крыши с домов.",
+     "Hurricane", "Hurricane-force", "An extremely powerful storm with winds over 33 metres per second.", "The hurricane tore the roofs off the houses."],
+    ["Byvind", "Byig", "En plötslig och kraftig vind som kommer och går.", "En byvind slet paraplyet ur handen.",
+     "Порывистый ветер", "Порывистый", "Внезапный сильный ветер, который налетает и стихает.", "Порыв ветра вырвал зонт из рук.",
+     "Gust of wind", "Gusty", "A sudden strong wind that comes and goes.", "A gust of wind tore the umbrella from my hand."],
+    ["Vindstilla", "Stilla", "När det inte blåser alls.", "Det var helt vindstilla vid sjön.",
+     "Штиль", "Безветренный", "Когда совсем нет ветра.", "У озера был полный штиль.",
+     "Calm (no wind)", "Still", "When there is no wind at all.", "It was completely calm by the lake."],
+    ["Åskväder", "Hotande", "Väder med åska, blixtar och ofta kraftigt regn.", "Ett åskväder drog in över staden.",
+     "Гроза", "Надвигающийся", "Погода с громом, молниями и часто сильным дождём.", "Над городом разразилась гроза.",
+     "Thunderstorm", "Threatening", "Weather with thunder, lightning and often heavy rain.", "A thunderstorm rolled in over the town."],
+    ["Oväder", "Vilt", "Mycket dåligt och farligt väder, till exempel storm eller kraftigt regn.", "Vi sökte skydd undan ovädret.",
+     "Непогода", "Суровый", "Очень плохая и опасная погода, например шторм или сильный дождь.", "Мы искали укрытие от непогоды.",
+     "Bad weather", "Wild", "Very bad and dangerous weather, such as a storm or heavy rain.", "We took shelter from the bad weather."],
+    ["Tromb", "Virvlande", "En stark, snurrande luftpelare som sträcker sig från ett moln mot marken.", "En tromb drog fram över fälten.",
+     "Смерч", "Вихревой", "Сильный вращающийся столб воздуха, идущий от облака к земле.", "Смерч прошёл над полями.",
+     "Tornado", "Swirling", "A strong spinning column of air reaching from a cloud toward the ground.", "A tornado swept across the fields."],
+    ["Virvelvind", "Snurrande", "Vind som snurrar runt i en cirkel och drar med sig löv och damm.", "En virvelvind rörde upp löven på gården.",
+     "Вихрь", "Кружащийся", "Ветер, который вращается по кругу и поднимает листья и пыль.", "Вихрь поднял листья во дворе.",
+     "Whirlwind", "Spinning", "Wind that spins in a circle and picks up leaves and dust.", "A whirlwind stirred up the leaves in the yard."],
+    ["Översvämning", "Översvämmad", "När vatten täcker mark som annars är torr, ofta efter mycket regn.", "Översvämningen stängde flera vägar.",
+     "Наводнение", "Затопленный", "Когда вода покрывает обычно сухую землю, часто после сильных дождей.", "Наводнение перекрыло несколько дорог.",
+     "Flood", "Flooded", "When water covers land that is normally dry, often after heavy rain.", "The flood closed several roads."],
+    ["Torka", "Torr", "En lång period utan regn.", "Torkan förstörde skörden.",
+     "Засуха", "Засушливый", "Долгий период без дождей.", "Засуха погубила урожай.",
+     "Drought", "Dry", "A long period without rain.", "The drought ruined the harvest."],
+    ["Kuling", "Stark", "En hård vind, ofta runt 14 meter per sekund.", "Det är kuling på västkusten i kväll.",
+     "Сильный ветер", "Свежий", "Крепкий ветер, часто около 14 метров в секунду.", "Сегодня вечером на западном побережье крепкий ветер.",
+     "Gale", "Strong", "A strong wind, often around 14 metres per second.", "There is a gale on the west coast tonight."],
+    ["Blåst", "Vinande", "Perioder när det blåser mycket.", "Det är mycket blåst på kusten.",
+     "Ветреная погода", "Свистящий", "Время, когда сильно дует ветер.", "На побережье сильно дует.",
+     "Windy weather", "Howling", "Times when the wind blows a lot.", "It is very windy on the coast."]
+  ]
+});
+</script>
+<script>
+// ===== VÄDER, часть 3: группы 5-6 =====
+// Порядок: [svСущ, svПрил, svОбъяснение, svПример, ruСущ, ruПрил, ruОбъяснение, ruПример, enСущ, enПрил, enОбъяснение, enПример]
+
+addThemeGroup("vader", {
+  title: ["Is, snö och mark", "Лёд, снег и земля", "Ice, snow and ground"],
+  icon: "🧊",
+  rows: [
+    ["Is", "Isig", "Fruset vatten som är hårt och halt.", "Sjön är täckt av tjock is.",
+     "Лёд", "Ледяной", "Замёрзшая вода, твёрдая и скользкая.", "Озеро покрыто толстым льдом.",
+     "Ice", "Icy", "Frozen water that is hard and slippery.", "The lake is covered with thick ice."],
+    ["Halka", "Hal", "Hal mark på grund av is eller snö.", "Det var halka på trottoaren i morse.",
+     "Гололёд", "Скользкий", "Скользкая земля из-за льда или снега.", "Утром на тротуаре был гололёд.",
+     "Slippery conditions", "Slippery", "Slippery ground because of ice or snow.", "It was slippery on the pavement this morning."],
+    ["Snödrift", "Hopblåst", "En hög av snö som vinden har blåst ihop.", "Vi fick gräva oss igenom en snödrift.",
+     "Снежный занос", "Занесённый", "Куча снега, которую ветер намёл в одно место.", "Нам пришлось прокапываться через снежный занос.",
+     "Snowdrift", "Drifted", "A pile of snow that the wind has blown together.", "We had to dig our way through a snowdrift."],
+    ["Snödjup", "Djup", "Hur tjockt snölagret är på marken.", "Snödjupet var en halv meter.",
+     "Высота снежного покрова", "Глубокий", "Насколько толстый слой снега лежит на земле.", "Высота снега была полметра.",
+     "Snow depth", "Deep", "How thick the layer of snow on the ground is.", "The snow depth was half a metre."],
+    ["Pöl", "Vattenfylld", "En liten ansamling vatten på marken, ofta efter regn.", "Barnet hoppade i varje pöl.",
+     "Лужа", "Залитый водой", "Небольшое скопление воды на земле, часто после дождя.", "Ребёнок прыгал по каждой луже.",
+     "Puddle", "Waterlogged", "A small amount of water gathered on the ground, often after rain.", "The child jumped in every puddle."],
+    ["Lera", "Lerig", "Blöt och kladdig jord.", "Vägen var full av lera efter regnet.",
+     "Грязь", "Грязный", "Мокрая липкая земля.", "После дождя дорога была полна грязи.",
+     "Mud", "Muddy", "Wet and sticky soil.", "The road was full of mud after the rain."],
+    ["Istapp", "Spetsig", "En lång, spetsig bit is som hänger från ett tak.", "En istapp föll från taket.",
+     "Сосулька", "Острый", "Длинный острый кусок льда, свисающий с крыши.", "С крыши упала сосулька.",
+     "Icicle", "Pointed", "A long, pointed piece of ice hanging from a roof.", "An icicle fell from the roof."],
+    ["Isskorpa", "Hård", "Ett hårt lager is ovanpå snö eller mark.", "Det bildades en isskorpa på snön.",
+     "Наст", "Твёрдый", "Твёрдый слой льда поверх снега или земли.", "На снегу образовался наст.",
+     "Ice crust", "Hard", "A hard layer of ice on top of snow or ground.", "An ice crust formed on the snow."],
+    ["Tjäle", "Tjälad", "Mark som är frusen och hård på vintern.", "Tjälen sitter kvar i marken till april.",
+     "Мёрзлый грунт", "Промёрзший", "Земля, которая зимой замёрзла и стала твёрдой.", "Мёрзлый грунт держится до апреля.",
+     "Frozen ground", "Frozen", "Ground that is frozen and hard in winter.", "The frozen ground remains until April."],
+    ["Snösmältning", "Smältande", "När snön tinar och blir till vatten på våren.", "Snösmältningen fyllde bäckarna.",
+     "Таяние снега", "Тающий", "Когда весной снег тает и превращается в воду.", "Таяние снега наполнило ручьи.",
+     "Snowmelt", "Melting", "When snow thaws and turns into water in spring.", "The snowmelt filled the streams."],
+    ["Snöhög", "Hög", "En stor hög med snö, till exempel efter plogning.", "Barnen klättrade upp på snöhögen.",
+     "Сугроб", "Высокий", "Большая куча снега, например после уборки дорог.", "Дети залезли на сугроб.",
+     "Snowbank", "Tall", "A big pile of snow, for example after ploughing.", "The children climbed up on the snowbank."]
+  ]
+});
+
+addThemeGroup("vader", {
+  title: ["Verb", "Глаголы", "Verbs"],
+  icon: "🔤",
+  kind: "verb",
+  rows: [
+    ["Regna", "regnar, regnade, har regnat", "När det faller regn från himlen.", "Det regnar nästan varje dag i oktober.",
+     "Идти (о дожде)", "идёт, шёл", "Когда с неба падает дождь.", "В октябре дождь идёт почти каждый день.",
+     "To rain", "rains, rained, has rained", "When rain falls from the sky.", "It rains almost every day in October."],
+    ["Snöa", "snöar, snöade, har snöat", "När snö faller från himlen.", "Det har snöat hela natten.",
+     "Идти (о снеге)", "идёт, шёл", "Когда с неба падает снег.", "Всю ночь шёл снег.",
+     "To snow", "snows, snowed, has snowed", "When snow falls from the sky.", "It has been snowing all night."],
+    ["Blåsa", "blåser, blåste, har blåst", "När vinden rör sig kraftigt.", "Det blåser hårt på kvällen.",
+     "Дуть", "дует, дул", "Когда сильно движется ветер.", "Вечером сильно дует ветер.",
+     "To blow", "blows, blew, has blown", "When the wind moves strongly.", "The wind blows hard in the evening."],
+    ["Hagla", "haglar, haglade, har haglat", "När hagel faller från himlen.", "Det började hagla över fältet.",
+     "Идти (о граде)", "идёт, шёл", "Когда с неба падает град.", "Над полем пошёл град.",
+     "To hail", "hails, hailed, has hailed", "When hail falls from the sky.", "It began to hail over the field."],
+    ["Skina", "skiner, sken, har skinit", "När solen lyser starkt.", "Solen skiner nästan hela dagen.",
+     "Светить", "светит, светил", "Когда солнце ярко светит.", "Солнце светит почти весь день.",
+     "To shine", "shines, shone, has shone", "When the sun gives strong light.", "The sun shines almost all day."],
+    ["Tina", "tinar, tinade, har tinat", "När is och snö blir till vatten.", "Isen på sjön tinar i april.",
+     "Оттаивать", "оттаивает, оттаял", "Когда лёд и снег оттаивают и превращаются в воду.", "Лёд на озере оттаивает в апреле.",
+     "To thaw", "thaws, thawed, has thawed", "When ice and snow turn to water.", "The ice on the lake thaws in April."],
+    ["Frysa", "fryser, frös, har frusit", "När vatten blir till is eller när det är mycket kallt.", "Vattnet fryser vid noll grader.",
+     "Замерзать", "замерзает, замёрз", "Когда вода превращается в лёд или очень холодно.", "Вода замерзает при нуле градусов.",
+     "To freeze", "freezes, froze, has frozen", "When water turns to ice or it is very cold.", "Water freezes at zero degrees."],
+    ["Smälta", "smälter, smälte, har smält", "När snö eller is blir flytande av värme.", "Snön smälter i solen.",
+     "Таять", "тает, таял", "Когда снег или лёд становятся жидкими от тепла.", "Снег тает на солнце.",
+     "To melt", "melts, melted, has melted", "When snow or ice becomes liquid from heat.", "The snow melts in the sun."],
+    ["Mulna", "mulnar, mulnade, har mulnat", "När himlen fylls av moln.", "Det mulnar på eftermiddagen.",
+     "Затягиваться тучами", "затягивается, затянулось", "Когда небо заполняется облаками.", "К вечеру небо затягивается тучами.",
+     "To cloud over", "clouds over, clouded over, has clouded over", "When the sky fills with clouds.", "It clouds over in the afternoon."],
+    ["Klarna", "klarnar, klarnade, har klarnat", "När molnen försvinner och himlen blir klar.", "Det klarnar upp i kväll.",
+     "Проясняться", "проясняется, прояснилось", "Когда облака уходят и небо становится ясным.", "Вечером небо проясняется.",
+     "To clear up", "clears up, cleared up, has cleared up", "When the clouds disappear and the sky becomes clear.", "It clears up this evening."],
+    ["Dugga", "duggar, duggade, har duggat", "När det regnar mycket fint.", "Det duggar utanför fönstret.",
+     "Моросить", "моросит, моросил", "Когда идёт очень мелкий дождь.", "За окном моросит.",
+     "To drizzle", "drizzles, drizzled, has drizzled", "When it rains very lightly.", "It is drizzling outside the window."],
+    ["Blixtra", "blixtrar, blixtrade, har blixtrat", "När det kommer blixtar på himlen.", "Det blixtrar över havet.",
+     "Сверкать (о молнии)", "сверкает, сверкала", "Когда в небе появляются молнии.", "Над морем сверкает молния.",
+     "To flash (lightning)", "flashes, flashed, has flashed", "When lightning appears in the sky.", "Lightning flashes over the sea."],
+    ["Svalna", "svalnar, svalnade, har svalnat", "När det blir kallare.", "Luften svalnar på kvällen.",
+     "Остывать", "остывает, остыл", "Когда становится прохладнее.", "К вечеру воздух остывает.",
+     "To cool down", "cools down, cooled down, has cooled down", "When it gets colder.", "The air cools down in the evening."],
+    ["Yra", "yr, yrde, har yrt", "När snö eller damm virvlar runt i vinden.", "Snön yr över åkrarna.",
+     "Кружиться (о снеге)", "кружит, кружил", "Когда снег или пыль вихрем кружатся на ветру.", "Над полями кружит снег.",
+     "To swirl", "swirls, swirled, has swirled", "When snow or dust whirls around in the wind.", "The snow swirls over the fields."]
+  ]
+});
+</script>
+<script>
+// ===== VÄDER, часть 3: группы 5-6 =====
+// Порядок: [svСущ, svПрил, svОбъяснение, svПример, ruСущ, ruПрил, ruОбъяснение, ruПример, enСущ, enПрил, enОбъяснение, enПример]
+
+addThemeGroup("vader", {
+  title: ["Is, snö och mark", "Лёд, снег и земля", "Ice, snow and ground"],
+  icon: "🧊",
+  rows: [
+    ["Is", "Isig", "Fruset vatten som är hårt och halt.", "Sjön är täckt av tjock is.",
+     "Лёд", "Ледяной", "Замёрзшая вода, твёрдая и скользкая.", "Озеро покрыто толстым льдом.",
+     "Ice", "Icy", "Frozen water that is hard and slippery.", "The lake is covered with thick ice."],
+    ["Halka", "Hal", "Hal mark på grund av is eller snö.", "Det var halka på trottoaren i morse.",
+     "Гололёд", "Скользкий", "Скользкая земля из-за льда или снега.", "Утром на тротуаре был гололёд.",
+     "Slippery conditions", "Slippery", "Slippery ground because of ice or snow.", "It was slippery on the pavement this morning."],
+    ["Snödrift", "Hopblåst", "En hög av snö som vinden har blåst ihop.", "Vi fick gräva oss igenom en snödrift.",
+     "Снежный занос", "Занесённый", "Куча снега, которую ветер намёл в одно место.", "Нам пришлось прокапываться через снежный занос.",
+     "Snowdrift", "Drifted", "A pile of snow that the wind has blown together.", "We had to dig our way through a snowdrift."],
+    ["Snödjup", "Djup", "Hur tjockt snölagret är på marken.", "Snödjupet var en halv meter.",
+     "Высота снежного покрова", "Глубокий", "Насколько толстый слой снега лежит на земле.", "Высота снега была полметра.",
+     "Snow depth", "Deep", "How thick the layer of snow on the ground is.", "The snow depth was half a metre."],
+    ["Pöl", "Vattenfylld", "En liten ansamling vatten på marken, ofta efter regn.", "Barnet hoppade i varje pöl.",
+     "Лужа", "Залитый водой", "Небольшое скопление воды на земле, часто после дождя.", "Ребёнок прыгал по каждой луже.",
+     "Puddle", "Waterlogged", "A small amount of water gathered on the ground, often after rain.", "The child jumped in every puddle."],
+    ["Lera", "Lerig", "Blöt och kladdig jord.", "Vägen var full av lera efter regnet.",
+     "Грязь", "Грязный", "Мокрая липкая земля.", "После дождя дорога была полна грязи.",
+     "Mud", "Muddy", "Wet and sticky soil.", "The road was full of mud after the rain."],
+    ["Istapp", "Spetsig", "En lång, spetsig bit is som hänger från ett tak.", "En istapp föll från taket.",
+     "Сосулька", "Острый", "Длинный острый кусок льда, свисающий с крыши.", "С крыши упала сосулька.",
+     "Icicle", "Pointed", "A long, pointed piece of ice hanging from a roof.", "An icicle fell from the roof."],
+    ["Isskorpa", "Hård", "Ett hårt lager is ovanpå snö eller mark.", "Det bildades en isskorpa på snön.",
+     "Наст", "Твёрдый", "Твёрдый слой льда поверх снега или земли.", "На снегу образовался наст.",
+     "Ice crust", "Hard", "A hard layer of ice on top of snow or ground.", "An ice crust formed on the snow."],
+    ["Tjäle", "Tjälad", "Mark som är frusen och hård på vintern.", "Tjälen sitter kvar i marken till april.",
+     "Мёрзлый грунт", "Промёрзший", "Земля, которая зимой замёрзла и стала твёрдой.", "Мёрзлый грунт держится до апреля.",
+     "Frozen ground", "Frozen", "Ground that is frozen and hard in winter.", "The frozen ground remains until April."],
+    ["Snösmältning", "Smältande", "När snön tinar och blir till vatten på våren.", "Snösmältningen fyllde bäckarna.",
+     "Таяние снега", "Тающий", "Когда весной снег тает и превращается в воду.", "Таяние снега наполнило ручьи.",
+     "Snowmelt", "Melting", "When snow thaws and turns into water in spring.", "The snowmelt filled the streams."],
+    ["Snöhög", "Hög", "En stor hög med snö, till exempel efter plogning.", "Barnen klättrade upp på snöhögen.",
+     "Сугроб", "Высокий", "Большая куча снега, например после уборки дорог.", "Дети залезли на сугроб.",
+     "Snowbank", "Tall", "A big pile of snow, for example after ploughing.", "The children climbed up on the snowbank."]
+  ]
+});
+
+addThemeGroup("vader", {
+  title: ["Verb", "Глаголы", "Verbs"],
+  icon: "🔤",
+  kind: "verb",
+  rows: [
+    ["Regna", "regnar, regnade, har regnat", "När det faller regn från himlen.", "Det regnar nästan varje dag i oktober.",
+     "Идти (о дожде)", "идёт, шёл", "Когда с неба падает дождь.", "В октябре дождь идёт почти каждый день.",
+     "To rain", "rains, rained, has rained", "When rain falls from the sky.", "It rains almost every day in October."],
+    ["Snöa", "snöar, snöade, har snöat", "När snö faller från himlen.", "Det har snöat hela natten.",
+     "Идти (о снеге)", "идёт, шёл", "Когда с неба падает снег.", "Всю ночь шёл снег.",
+     "To snow", "snows, snowed, has snowed", "When snow falls from the sky.", "It has been snowing all night."],
+    ["Blåsa", "blåser, blåste, har blåst", "När vinden rör sig kraftigt.", "Det blåser hårt på kvällen.",
+     "Дуть", "дует, дул", "Когда сильно движется ветер.", "Вечером сильно дует ветер.",
+     "To blow", "blows, blew, has blown", "When the wind moves strongly.", "The wind blows hard in the evening."],
+    ["Hagla", "haglar, haglade, har haglat", "När hagel faller från himlen.", "Det började hagla över fältet.",
+     "Идти (о граде)", "идёт, шёл", "Когда с неба падает град.", "Над полем пошёл град.",
+     "To hail", "hails, hailed, has hailed", "When hail falls from the sky.", "It began to hail over the field."],
+    ["Skina", "skiner, sken, har skinit", "När solen lyser starkt.", "Solen skiner nästan hela dagen.",
+     "Светить", "светит, светил", "Когда солнце ярко светит.", "Солнце светит почти весь день.",
+     "To shine", "shines, shone, has shone", "When the sun gives strong light.", "The sun shines almost all day."],
+    ["Tina", "tinar, tinade, har tinat", "När is och snö blir till vatten.", "Isen på sjön tinar i april.",
+     "Оттаивать", "оттаивает, оттаял", "Когда лёд и снег оттаивают и превращаются в воду.", "Лёд на озере оттаивает в апреле.",
+     "To thaw", "thaws, thawed, has thawed", "When ice and snow turn to water.", "The ice on the lake thaws in April."],
+    ["Frysa", "fryser, frös, har frusit", "När vatten blir till is eller när det är mycket kallt.", "Vattnet fryser vid noll grader.",
+     "Замерзать", "замерзает, замёрз", "Когда вода превращается в лёд или очень холодно.", "Вода замерзает при нуле градусов.",
+     "To freeze", "freezes, froze, has frozen", "When water turns to ice or it is very cold.", "Water freezes at zero degrees."],
+    ["Smälta", "smälter, smälte, har smält", "När snö eller is blir flytande av värme.", "Snön smälter i solen.",
+     "Таять", "тает, таял", "Когда снег или лёд становятся жидкими от тепла.", "Снег тает на солнце.",
+     "To melt", "melts, melted, has melted", "When snow or ice becomes liquid from heat.", "The snow melts in the sun."],
+    ["Mulna", "mulnar, mulnade, har mulnat", "När himlen fylls av moln.", "Det mulnar på eftermiddagen.",
+     "Затягиваться тучами", "затягивается, затянулось", "Когда небо заполняется облаками.", "К вечеру небо затягивается тучами.",
+     "To cloud over", "clouds over, clouded over, has clouded over", "When the sky fills with clouds.", "It clouds over in the afternoon."],
+    ["Klarna", "klarnar, klarnade, har klarnat", "När molnen försvinner och himlen blir klar.", "Det klarnar upp i kväll.",
+     "Проясняться", "проясняется, прояснилось", "Когда облака уходят и небо становится ясным.", "Вечером небо проясняется.",
+     "To clear up", "clears up, cleared up, has cleared up", "When the clouds disappear and the sky becomes clear.", "It clears up this evening."],
+    ["Dugga", "duggar, duggade, har duggat", "När det regnar mycket fint.", "Det duggar utanför fönstret.",
+     "Моросить", "моросит, моросил", "Когда идёт очень мелкий дождь.", "За окном моросит.",
+     "To drizzle", "drizzles, drizzled, has drizzled", "When it rains very lightly.", "It is drizzling outside the window."],
+    ["Blixtra", "blixtrar, blixtrade, har blixtrat", "När det kommer blixtar på himlen.", "Det blixtrar över havet.",
+     "Сверкать (о молнии)", "сверкает, сверкала", "Когда в небе появляются молнии.", "Над морем сверкает молния.",
+     "To flash (lightning)", "flashes, flashed, has flashed", "When lightning appears in the sky.", "Lightning flashes over the sea."],
+    ["Svalna", "svalnar, svalnade, har svalnat", "När det blir kallare.", "Luften svalnar på kvällen.",
+     "Остывать", "остывает, остыл", "Когда становится прохладнее.", "К вечеру воздух остывает.",
+     "To cool down", "cools down, cooled down, has cooled down", "When it gets colder.", "The air cools down in the evening."],
+    ["Yra", "yr, yrde, har yrt", "När snö eller damm virvlar runt i vinden.", "Snön yr över åkrarna.",
+     "Кружиться (о снеге)", "кружит, кружил", "Когда снег или пыль вихрем кружатся на ветру.", "Над полями кружит снег.",
+     "To swirl", "swirls, swirled, has swirled", "When snow or dust whirls around in the wind.", "The snow swirls over the fields."]
+  ]
+});
+</script>
+<script>
+// ===== VÄDER, часть 4: группы 7-8 =====
+// Порядок: [svСущ, svПрил, svОбъяснение, svПример, ruСущ, ruПрил, ruОбъяснение, ruПример, enСущ, enПрил, enОбъяснение, enПример]
+
+addThemeGroup("vader", {
+  title: ["Adjektiv", "Прилагательные", "Adjectives"],
+  icon: "🏷️",
+  kind: "adj",
+  rows: [
+    ["Solig", "soligt, soliga", "När solen skiner och himlen är ljus.", "Det är en solig dag i dag.",
+     "Солнечный", "солнечное, солнечные", "Когда светит солнце и небо светлое.", "Сегодня солнечный день.",
+     "Sunny", "sunnier, sunniest", "When the sun is shining and the sky is bright.", "It is a sunny day today."],
+    ["Molnig", "molnigt, molniga", "När himlen är full av moln.", "Det är molnigt men torrt.",
+     "Облачный", "облачное, облачные", "Когда небо полно облаков.", "Облачно, но сухо.",
+     "Cloudy", "cloudier, cloudiest", "When the sky is full of clouds.", "It is cloudy but dry."],
+    ["Mulen", "mulet, mulna", "När himlen är helt täckt av grå moln.", "Det blir mulet i eftermiddag.",
+     "Пасмурный", "пасмурное, пасмурные", "Когда небо целиком закрыто серыми облаками.", "После обеда будет пасмурно.",
+     "Overcast", "more overcast, most overcast", "When the sky is completely covered by grey clouds.", "It will be overcast this afternoon."],
+    ["Regnig", "regnigt, regniga", "När det regnar ofta eller mycket.", "Det har varit en regnig sommar.",
+     "Дождливый", "дождливое, дождливые", "Когда часто или много идут дожди.", "Лето было дождливым.",
+     "Rainy", "rainier, rainiest", "When it rains often or a lot.", "It has been a rainy summer."],
+    ["Blåsig", "blåsigt, blåsiga", "När det blåser mycket.", "Det är blåsigt på kajen.",
+     "Ветреный", "ветрено, ветреные", "Когда сильно дует ветер.", "На набережной ветрено.",
+     "Windy", "windier, windiest", "When the wind blows a lot.", "It is windy on the quay."],
+    ["Kall", "kallt, kalla", "När temperaturen är låg.", "Det är kallt i dag.",
+     "Холодный", "холодное, холодные", "Когда температура низкая.", "Сегодня холодно.",
+     "Cold", "colder, coldest", "When the temperature is low.", "It is cold today."],
+    ["Sval", "svalt, svala", "Lagom kall, ofta på ett behagligt sätt.", "Kvällen var sval efter dagens värme.",
+     "Прохладный", "прохладное, прохладные", "В меру холодный, часто приятно.", "Вечер был прохладным после дневной жары.",
+     "Cool", "cooler, coolest", "Pleasantly cold, not too much.", "The evening was cool after the heat of the day."],
+    ["Varm", "varmt, varma", "När temperaturen är hög och behaglig.", "Sommarkvällen var varm och ljus.",
+     "Тёплый", "тёплое, тёплые", "Когда температура высокая и приятная.", "Летний вечер был тёплым и светлым.",
+     "Warm", "warmer, warmest", "When the temperature is high and pleasant.", "The summer evening was warm and bright."],
+    ["Het", "hett, heta", "Mycket varm, nästan obehagligt varm.", "Det var en het sommar i år.",
+     "Жаркий", "жаркое, жаркие", "Очень тёплый, почти до неприятного.", "В этом году лето было жарким.",
+     "Hot", "hotter, hottest", "Very warm, almost uncomfortably so.", "It was a hot summer this year."],
+    ["Fuktig", "fuktigt, fuktiga", "När luften eller marken innehåller mycket vatten.", "Luften är fuktig efter regnet.",
+     "Влажный", "влажное, влажные", "Когда воздух или земля содержат много воды.", "После дождя воздух влажный.",
+     "Damp, humid", "damper, dampest", "When the air or ground contains a lot of water.", "The air is humid after the rain."],
+    ["Torr", "torrt, torra", "När det inte finns fukt eller regn.", "Det har varit ett torrt år.",
+     "Сухой", "сухое, сухие", "Когда нет влаги или дождя.", "Это был сухой год.",
+     "Dry", "drier, driest", "When there is no moisture or rain.", "It has been a dry year."],
+    ["Klar", "klart, klara", "När himlen är utan moln eller dimma.", "Natten var klar och full av stjärnor.",
+     "Ясный", "ясное, ясные", "Когда небо без облаков и тумана.", "Ночь была ясной и звёздной.",
+     "Clear", "clearer, clearest", "When the sky has no clouds or fog.", "The night was clear and full of stars."],
+    ["Kvav", "kvavt, kvava", "Varm och fuktig luft som är svår att andas.", "Det var kvavt före åskan.",
+     "Душный", "душное, душные", "Тёплый и влажный воздух, которым трудно дышать.", "Перед грозой было душно.",
+     "Muggy", "muggier, muggiest", "Warm, damp air that is hard to breathe.", "It was muggy before the thunder."],
+    ["Ljum", "ljumt, ljumma", "Lite varm, men inte het.", "Det blåste en ljum vind från söder.",
+     "Умеренно тёплый", "умеренно тёплое, умеренно тёплые", "Чуть тёплый, но не жаркий.", "С юга дул мягкий тёплый ветер.",
+     "Lukewarm, mild", "milder, mildest", "A little warm, but not hot.", "A mild wind blew from the south."],
+    ["Isande", "isande (ändras inte)", "Så kallt att det känns som is.", "En isande vind slog emot oss.",
+     "Пронизывающий", "пронизывающее, пронизывающие", "Такой холодный, что кажется, будто это лёд.", "Нас обдал пронизывающий ветер.",
+     "Piercing, icy", "icier, iciest", "So cold that it feels like ice.", "An icy wind hit us."],
+    ["Gråkall", "gråkallt, gråkalla", "Kallt och mulet på ett trist sätt.", "Det är gråkallt i november.",
+     "Хмурый и холодный", "хмуро-холодное, хмуро-холодные", "Холодный и пасмурный, унылый.", "Ноябрь холодный и серый.",
+     "Grey and cold", "greyer and colder", "Cold and overcast in a gloomy way.", "It is grey and cold in November."]
+  ]
+});
+
+addThemeGroup("vader", {
+  title: ["Uttryck", "Выражения", "Expressions"],
+  icon: "💬",
+  kind: "phrase",
+  rows: [
+    ["Det ösregnar", "Det spöregnar", "Det regnar väldigt mycket.", "Ta med paraply, det ösregnar ute!",
+     "Льёт как из ведра", "Дождь стеной", "Идёт очень сильный дождь.", "Возьми зонт, на улице льёт как из ведра!",
+     "It is pouring", "It is bucketing down", "It is raining very heavily.", "Take an umbrella, it is pouring outside!"],
+    ["Svinkallt", "Iskallt", "Väldigt, väldigt kallt.", "Det är svinkallt ute i dag.",
+     "Жуткий холод", "Ледяной холод", "Очень-очень холодно.", "Сегодня на улице жуткий холод.",
+     "Freezing cold", "Bitterly cold", "Very, very cold.", "It is freezing cold outside today."],
+    ["Det är snålblåst", "Det blåser kallt", "Det blåser en kall och obehaglig vind.", "Det är snålblåst vid havet.",
+     "Холодный пронизывающий ветер", "Дует холодный ветер", "Дует холодный и неприятный ветер.", "У моря дует холодный пронизывающий ветер.",
+     "There is a cold, biting wind", "It is bitingly windy", "A cold and unpleasant wind is blowing.", "There is a biting wind by the sea."],
+    ["Det är som en bakugn", "Det är kvävande hett", "Det är extremt varmt, särskilt inomhus.", "Här inne är det som en bakugn.",
+     "Как в духовке", "Адская жара", "Невыносимо жарко, особенно в помещении.", "Здесь, внутри, как в духовке.",
+     "It is like an oven", "It is boiling hot", "It is extremely hot, especially indoors.", "It is like an oven in here."],
+    ["Efter regn kommer solsken", "Efter mörker kommer ljus", "Efter svåra tider kommer bättre tider.", "Var inte ledsen, efter regn kommer solsken.",
+     "После дождя выходит солнце", "После тьмы приходит свет", "После трудного времени наступают лучшие времена.", "Не грусти, после дождя выходит солнце.",
+     "After rain comes sunshine", "Every cloud has a silver lining", "After hard times come better times.", "Don't be sad, after rain comes sunshine."],
+    ["Det är fint väder", "Vilket härligt väder", "Det är soligt och behagligt ute.", "Det är fint väder, vi sitter ute!",
+     "Хорошая погода", "Какая чудесная погода", "На улице солнечно и приятно.", "Погода хорошая, посидим на улице!",
+     "It is nice weather", "What lovely weather", "It is sunny and pleasant outside.", "It's nice weather, let's sit outside!"]
+  ]
+});
+</script>
 </body>
 </html>
