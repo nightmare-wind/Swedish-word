@@ -5912,5 +5912,324 @@ addThemeGroup("vader", {
   ]
 });
 </script>
+<script>
+// ===== HIMMEL OCH RYMD, часть 1: группы 1-2 =====
+// Порядок: [svСущ, svПрил, svОбъяснение, svПример, ruСущ, ruПрил, ruОбъяснение, ruПример, enСущ, enПрил, enОбъяснение, enПример]
+
+addThemeGroup("rymd", {
+  title: ["Himlakroppar", "Небесные тела", "Celestial bodies"],
+  icon: "🪐",
+  rows: [
+    ["Stjärna", "Stjärnklar", "En stor glödande boll av gas som lyser själv, som solen.", "Natten var klar och vi såg tusentals stjärnor.",
+     "Звезда", "Звёздный", "Огромный светящийся шар газа, который светит сам, как Солнце.", "Ночь была ясной, и мы видели тысячи звёзд.",
+     "Star", "Starry", "A huge glowing ball of gas that shines by itself, like the sun.", "The night was clear and we saw thousands of stars."],
+    ["Planet", "Planetarisk", "En stor himlakropp som kretsar runt en stjärna.", "Jorden är en planet i vårt solsystem.",
+     "Планета", "Планетарный", "Большое небесное тело, которое вращается вокруг звезды.", "Земля — планета нашей солнечной системы.",
+     "Planet", "Planetary", "A large celestial body that orbits a star.", "The Earth is a planet in our solar system."],
+    ["Måne", "Månbelyst", "En himlakropp som kretsar runt en planet.", "Jorden har en måne.",
+     "Луна (спутник)", "Лунный", "Небесное тело, которое вращается вокруг планеты.", "У Земли один спутник — Луна.",
+     "Moon", "Lunar", "A celestial body that orbits a planet.", "The Earth has one moon."],
+    ["Komet", "Isig", "En klump av is och damm med en lång lysande svans nära solen.", "Kometen syntes med en lång svans på himlen.",
+     "Комета", "Ледяной", "Глыба изо льда и пыли с длинным светящимся хвостом возле Солнца.", "На небе была видна комета с длинным хвостом.",
+     "Comet", "Icy", "A lump of ice and dust with a long glowing tail near the sun.", "The comet was visible with a long tail in the sky."],
+    ["Meteor", "Glödande", "En liten sten från rymden som lyser när den brinner upp i luften.", "En meteor lyste upp natthimlen.",
+     "Метеор", "Раскалённый", "Маленький камень из космоса, который светится, сгорая в воздухе.", "Метеор осветил ночное небо.",
+     "Meteor", "Glowing", "A small rock from space that glows as it burns up in the air.", "A meteor lit up the night sky."],
+    ["Asteroid", "Stenig", "En stor sten i rymden som kretsar runt solen.", "Många asteroider finns mellan Mars och Jupiter.",
+     "Астероид", "Каменистый", "Большой камень в космосе, который вращается вокруг Солнца.", "Многие астероиды находятся между Марсом и Юпитером.",
+     "Asteroid", "Rocky", "A big rock in space that orbits the sun.", "Many asteroids lie between Mars and Jupiter."],
+    ["Galax", "Galaktisk", "En enormt stor samling av miljarder stjärnor, gas och damm.", "Vår galax innehåller miljarder stjärnor.",
+     "Галактика", "Галактический", "Огромное скопление миллиардов звёзд, газа и пыли.", "В нашей галактике миллиарды звёзд.",
+     "Galaxy", "Galactic", "An enormous collection of billions of stars, gas and dust.", "Our galaxy contains billions of stars."],
+    ["Vintergatan", "Ljusstark", "Vår egen galax, som syns som ett ljust band på natthimlen.", "Vintergatan syns bäst långt från stadens ljus.",
+     "Млечный Путь", "Светлый", "Наша собственная галактика, которая видна как светлая полоса на ночном небе.", "Млечный Путь лучше всего виден вдали от городских огней.",
+     "Milky Way", "Bright", "Our own galaxy, which can be seen as a pale band across the night sky.", "The Milky Way is best seen far from city lights."],
+    ["Stjärnbild", "Igenkännlig", "En grupp stjärnor som ser ut som en figur på himlen.", "Orion är en välkänd stjärnbild.",
+     "Созвездие", "Узнаваемый", "Группа звёзд, образующая на небе фигуру.", "Орион — известное созвездие.",
+     "Constellation", "Recognisable", "A group of stars that forms a pattern in the sky.", "Orion is a well-known constellation."],
+    ["Nebulosa", "Molnlik", "Ett stort moln av gas och damm i rymden där nya stjärnor kan bildas.", "Stjärnor föds inne i en nebulosa.",
+     "Туманность", "Туманный", "Огромное облако газа и пыли в космосе, в котором могут рождаться звёзды.", "Звёзды рождаются внутри туманности.",
+     "Nebula", "Cloud-like", "A big cloud of gas and dust in space where new stars can form.", "Stars are born inside a nebula."],
+    ["Solsystem", "Omfattande", "Solen och alla planeter, månar och andra kroppar som kretsar runt den.", "Åtta planeter ingår i vårt solsystem.",
+     "Солнечная система", "Обширный", "Солнце и все планеты, спутники и другие тела, вращающиеся вокруг него.", "В нашу солнечную систему входят восемь планет.",
+     "Solar system", "Vast", "The sun and all the planets, moons and other bodies that orbit it.", "Eight planets belong to our solar system."],
+    ["Dvärgplanet", "Liten", "En rund himlakropp som kretsar runt solen men är mindre än en vanlig planet.", "Pluto räknas som en dvärgplanet.",
+     "Карликовая планета", "Маленький", "Круглое небесное тело, которое вращается вокруг Солнца, но меньше обычной планеты.", "Плутон считается карликовой планетой.",
+     "Dwarf planet", "Small", "A round celestial body that orbits the sun but is smaller than a regular planet.", "Pluto is counted as a dwarf planet."],
+    ["Exoplanet", "Avlägsen", "En planet som kretsar runt en annan stjärna än solen.", "Forskare har hittat tusentals exoplaneter.",
+     "Экзопланета", "Далёкий", "Планета, которая вращается вокруг другой звезды, а не вокруг Солнца.", "Учёные нашли тысячи экзопланет.",
+     "Exoplanet", "Distant", "A planet that orbits a star other than the sun.", "Scientists have found thousands of exoplanets."]
+  ]
+});
+
+addThemeGroup("rymd", {
+  title: ["Solen och planeterna", "Солнце и планеты", "The Sun and the planets"],
+  icon: "☀️",
+  rows: [
+    ["Solen", "Strålande", "Stjärnan i mitten av vårt solsystem som ger oss ljus och värme.", "Jorden kretsar runt solen.",
+     "Солнце", "Яркий", "Звезда в центре нашей солнечной системы, которая даёт нам свет и тепло.", "Земля вращается вокруг Солнца.",
+     "The Sun", "Radiant", "The star at the centre of our solar system that gives us light and heat.", "The Earth orbits the sun."],
+    ["Merkurius", "Solnära", "Den minsta planeten och den som ligger närmast solen.", "Merkurius är bara lite större än månen.",
+     "Меркурий", "Близкий к Солнцу", "Самая маленькая планета, ближайшая к Солнцу.", "Меркурий лишь немного больше Луны.",
+     "Mercury", "Sun-near", "The smallest planet and the one closest to the sun.", "Mercury is only a little bigger than the moon."],
+    ["Venus", "Het", "Den varma planeten bredvid jorden med tjocka moln av gas.", "Venus är den hetaste planeten.",
+     "Венера", "Жаркий", "Жаркая планета рядом с Землёй, покрытая плотными облаками газа.", "Венера — самая горячая планета.",
+     "Venus", "Hot", "The hot planet next to Earth, covered in thick clouds of gas.", "Venus is the hottest planet."],
+    ["Jorden", "Jordisk", "Planeten där vi bor, med hav, luft och liv.", "Jorden är den enda planeten där vi vet att det finns liv.",
+     "Земля", "Земной", "Планета, на которой мы живём, с океанами, воздухом и жизнью.", "Земля — единственная планета, где, как нам известно, есть жизнь.",
+     "The Earth", "Earthly", "The planet where we live, with oceans, air and life.", "The Earth is the only planet where we know there is life."],
+    ["Mars", "Röd", "Den röda planeten, kall och torr, som är mindre än jorden.", "Forskare letar efter spår av vatten på Mars.",
+     "Марс", "Красный", "Красная планета, холодная и сухая, меньше Земли.", "Учёные ищут следы воды на Марсе.",
+     "Mars", "Red", "The red planet, cold and dry, smaller than Earth.", "Scientists look for traces of water on Mars."],
+    ["Jupiter", "Gigantisk", "Den största planeten i solsystemet, en jättelik boll av gas.", "Jupiter har många månar.",
+     "Юпитер", "Гигантский", "Самая большая планета Солнечной системы, гигантский шар из газа.", "У Юпитера много спутников.",
+     "Jupiter", "Gigantic", "The largest planet in the solar system, a huge ball of gas.", "Jupiter has many moons."],
+    ["Saturnus", "Ringprydd", "Planeten med de stora, vackra ringarna av is och sten.", "Saturnus ringar syns i ett teleskop.",
+     "Сатурн", "С кольцами", "Планета с большими красивыми кольцами изо льда и камней.", "Кольца Сатурна видны в телескоп.",
+     "Saturn", "Ringed", "The planet with the large, beautiful rings of ice and rock.", "Saturn's rings can be seen in a telescope."],
+    ["Uranus", "Iskall", "En kall planet av is och gas som snurrar på sidan.", "Uranus ligger mycket långt från solen.",
+     "Уран", "Ледяной", "Холодная планета изо льда и газа, которая вращается, словно лёжа на боку.", "Уран находится очень далеко от Солнца.",
+     "Uranus", "Ice-cold", "A cold planet of ice and gas that spins on its side.", "Uranus is very far from the sun."],
+    ["Neptunus", "Blå", "Den sista stora planeten, blå och kall, med mycket stark vind.", "På Neptunus blåser de starkaste vindarna i solsystemet.",
+     "Нептун", "Голубой", "Последняя большая планета, голубая и холодная, с очень сильными ветрами.", "На Нептуне дуют самые сильные ветры в Солнечной системе.",
+     "Neptune", "Blue", "The last big planet, blue and cold, with very strong winds.", "The strongest winds in the solar system blow on Neptune."],
+    ["Pluto", "Liten", "En liten, kall dvärgplanet långt bort i solsystemet.", "Pluto kallades förr för den nionde planeten.",
+     "Плутон", "Крошечный", "Маленькая холодная карликовая планета далеко в Солнечной системе.", "Плутон раньше называли девятой планетой.",
+     "Pluto", "Tiny", "A small, cold dwarf planet far out in the solar system.", "Pluto used to be called the ninth planet."],
+    ["Krater", "Kraterfylld", "En rund grop som bildas när en meteorit slår ner.", "Månens yta är full av kratrar.",
+     "Кратер", "Покрытый кратерами", "Круглая яма, которая появляется, когда в поверхность ударяет метеорит.", "Поверхность Луны покрыта кратерами.",
+     "Crater", "Cratered", "A round pit formed when a meteorite hits the surface.", "The surface of the moon is full of craters."],
+    ["Ring", "Ringformad", "En tunn skiva av is och sten som kretsar runt en planet.", "Saturnus ringar består mest av is.",
+     "Кольцо", "Кольцевой", "Тонкий диск изо льда и камней, вращающийся вокруг планеты.", "Кольца Сатурна состоят в основном изо льда.",
+     "Ring", "Ring-shaped", "A thin disc of ice and rock orbiting a planet.", "Saturn's rings consist mostly of ice."]
+  ]
+});
+</script>
+<script>
+// ===== HIMMEL OCH RYMD, часть 2: группы 3-5 =====
+// Порядок: [svСущ, svПрил, svОбъяснение, svПример, ruСущ, ruПрил, ruОбъяснение, ruПример, enСущ, enПрил, enОбъяснение, enПример]
+
+addThemeGroup("rymd", {
+  title: ["Rörelser och fenomen", "Движения и явления", "Movements and phenomena"],
+  icon: "🌓",
+  rows: [
+    ["Omloppsbana", "Elliptisk", "Den väg en himlakropp följer när den kretsar runt en annan.", "Satelliten går i en omloppsbana runt jorden.",
+     "Орбита", "Эллиптический", "Путь, по которому небесное тело движется вокруг другого.", "Спутник движется по орбите вокруг Земли.",
+     "Orbit", "Elliptical", "The path a celestial body follows when it circles another.", "The satellite is in orbit around the Earth."],
+    ["Rotation", "Roterande", "När en himlakropp snurrar runt sin egen axel.", "Jordens rotation ger oss dag och natt.",
+     "Вращение", "Вращающийся", "Когда небесное тело вращается вокруг своей оси.", "Вращение Земли даёт нам день и ночь.",
+     "Rotation", "Rotating", "When a celestial body spins around its own axis.", "The Earth's rotation gives us day and night."],
+    ["Månfas", "Växande", "Hur stor del av månen som syns upplyst från jorden.", "Månfasen i kväll är en halvmåne.",
+     "Фаза Луны", "Растущий", "Какая часть Луны видна освещённой с Земли.", "Сегодня вечером Луна в виде полумесяца.",
+     "Moon phase", "Waxing", "How much of the moon is seen lit up from Earth.", "Tonight the moon phase is a half moon."],
+    ["Nymåne", "Mörk", "När månen inte syns alls på himlen.", "Vid nymåne är natten extra mörk.",
+     "Новолуние", "Тёмный", "Когда Луны совсем не видно на небе.", "В новолуние ночь особенно тёмная.",
+     "New moon", "Dark", "When the moon cannot be seen at all in the sky.", "At new moon the night is extra dark."],
+    ["Fullmåne", "Lysande", "När hela månen är upplyst och syns som en rund skiva.", "Vid fullmåne är det ljust ute även på natten.",
+     "Полнолуние", "Яркий", "Когда Луна полностью освещена и виден круглый диск.", "В полнолуние светло даже ночью.",
+     "Full moon", "Bright", "When the whole moon is lit up and seen as a round disc.", "At full moon it is bright outside even at night."],
+    ["Stjärnfall", "Flyktig", "När en liten sten brinner upp i luften och ser ut som en stjärna som faller.", "Jag önskade mig något när jag såg ett stjärnfall.",
+     "Падающая звезда", "Мимолётный", "Когда маленький камень сгорает в воздухе и выглядит как падающая звезда.", "Я загадал желание, когда увидел падающую звезду.",
+     "Shooting star", "Fleeting", "When a small rock burns up in the air and looks like a falling star.", "I made a wish when I saw a shooting star."],
+    ["Solförmörkelse", "Total", "När månen går framför solen och döljer dess ljus en stund.", "Under solförmörkelsen blev det mörkt mitt på dagen.",
+     "Солнечное затмение", "Полный", "Когда Луна проходит перед Солнцем и на время закрывает его свет.", "Во время солнечного затмения посреди дня стало темно.",
+     "Solar eclipse", "Total", "When the moon passes in front of the sun and hides its light for a while.", "During the solar eclipse it became dark in the middle of the day."],
+    ["Månförmörkelse", "Rödaktig", "När jordens skugga faller på månen.", "Månen blev röd under månförmörkelsen.",
+     "Лунное затмение", "Красноватый", "Когда тень Земли падает на Луну.", "Во время лунного затмения Луна стала красной.",
+     "Lunar eclipse", "Reddish", "When the Earth's shadow falls on the moon.", "The moon turned red during the lunar eclipse."],
+    ["Solstånd", "Årlig", "Den dag på året då solen är som högst eller som lägst på himlen.", "Vid sommarsolståndet är dagen som längst.",
+     "Солнцестояние", "Летний, зимний", "День года, когда Солнце находится на небе выше всего или ниже всего.", "В день летнего солнцестояния день самый длинный.",
+     "Solstice", "Summer, winter", "The day of the year when the sun is at its highest or lowest in the sky.", "At the summer solstice the day is at its longest."],
+    ["Dagjämning", "Jämn", "Den dag då dag och natt är ungefär lika långa.", "Efter vårdagjämningen blir dagarna längre än nätterna.",
+     "Равноденствие", "Равный", "День, когда день и ночь почти одинаковой длины.", "После весеннего равноденствия дни становятся длиннее ночей.",
+     "Equinox", "Equal", "The day when day and night are about equally long.", "After the spring equinox the days become longer than the nights."]
+  ]
+});
+
+addThemeGroup("rymd", {
+  title: ["Ljus på himlen", "Свет на небе", "Lights in the sky"],
+  icon: "🌅",
+  rows: [
+    ["Norrsken", "Skimrande", "Färgade ljus som dansar på himlen i norr, oftast gröna.", "Vi såg norrsken över sjön i natt.",
+     "Северное сияние", "Переливающийся", "Цветные огни, которые танцуют на северном небе, чаще всего зелёные.", "Прошлой ночью мы видели северное сияние над озером.",
+     "Northern lights", "Shimmering", "Coloured lights dancing in the northern sky, most often green.", "We saw the northern lights over the lake last night."],
+    ["Midnattssol", "Ljus", "När solen inte går ned på natten under sommaren långt i norr.", "I juni kan man se midnattssol i norra Sverige.",
+     "Полуночное солнце", "Светлый", "Когда летом далеко на севере солнце не заходит ночью.", "В июне на севере Швеции можно увидеть полуночное солнце.",
+     "Midnight sun", "Bright", "When the sun does not set at night in summer far in the north.", "In June you can see the midnight sun in northern Sweden."],
+    ["Soluppgång", "Tidig", "När solen visar sig över horisonten på morgonen.", "Vi vaknade för att se soluppgången.",
+     "Восход", "Ранний", "Когда утром Солнце появляется над горизонтом.", "Мы проснулись, чтобы увидеть восход.",
+     "Sunrise", "Early", "When the sun appears above the horizon in the morning.", "We woke up to watch the sunrise."],
+    ["Solnedgång", "Glödande", "När solen försvinner under horisonten på kvällen.", "Solnedgången målade himlen röd.",
+     "Закат", "Багряный", "Когда вечером Солнце скрывается за горизонтом.", "Закат окрасил небо в красный цвет.",
+     "Sunset", "Glowing", "When the sun disappears below the horizon in the evening.", "The sunset painted the sky red."],
+    ["Gryning", "Grånande", "Tiden på morgonen när det börjar ljusna före soluppgången.", "Fåglarna började sjunga vid gryningen.",
+     "Рассвет", "Предрассветный", "Время утром, когда начинает светлеть до восхода Солнца.", "С рассветом птицы начали петь.",
+     "Dawn", "Pre-dawn", "The time in the morning when it starts to get light before sunrise.", "The birds began to sing at dawn."],
+    ["Skymning", "Dunkel", "Tiden på kvällen efter solnedgången när det håller på att bli mörkt.", "I skymningen tändes lamporna i husen.",
+     "Сумерки", "Сумеречный", "Время вечером после заката, когда становится темно.", "В сумерках в домах зажглись огни.",
+     "Dusk", "Dim", "The time in the evening after sunset when it is getting dark.", "At dusk the lights came on in the houses."],
+    ["Stjärnhimmel", "Glittrande", "Himlen på natten när många stjärnor syns.", "Vi låg på rygg och tittade på stjärnhimlen.",
+     "Звёздное небо", "Сверкающий", "Ночное небо, на котором видно много звёзд.", "Мы лежали на спине и смотрели на звёздное небо.",
+     "Starry sky", "Glittering", "The night sky when many stars can be seen.", "We lay on our backs and looked at the starry sky."],
+    ["Månsken", "Silvrigt", "Det ljus som kommer från månen på natten.", "Sjön låg stilla i månskenet.",
+     "Лунный свет", "Серебристый", "Свет, который ночью идёт от Луны.", "Озеро лежало неподвижно в лунном свете.",
+     "Moonlight", "Silvery", "The light that comes from the moon at night.", "The lake lay still in the moonlight."]
+  ]
+});
+
+addThemeGroup("rymd", {
+  title: ["Rymden och fysik", "Космос и физика", "Space and physics"],
+  icon: "🕳️",
+  rows: [
+    ["Rymd", "Tom", "Det enorma, nästan tomma utrymmet utanför jordens atmosfär.", "Astronauten flöt fritt ute i rymden.",
+     "Космос", "Пустой", "Огромное почти пустое пространство за пределами атмосферы Земли.", "Астронавт свободно парил в космосе.",
+     "Space", "Empty", "The enormous, almost empty space outside the Earth's atmosphere.", "The astronaut floated freely out in space."],
+    ["Universum", "Omätlig", "Allt som finns: alla stjärnor, galaxer och rymden mellan dem.", "Universum är miljarder år gammalt.",
+     "Вселенная", "Безграничный", "Всё, что существует: все звёзды, галактики и пространство между ними.", "Вселенной миллиарды лет.",
+     "Universe", "Boundless", "Everything that exists: all stars, galaxies and the space between them.", "The universe is billions of years old."],
+    ["Svart hål", "Slukande", "Ett område i rymden där tyngdkraften är så stark att inte ens ljus kan komma ut.", "Ett svart hål slukar allt som kommer för nära.",
+     "Чёрная дыра", "Всепоглощающий", "Область в космосе, где гравитация так сильна, что даже свет не может вырваться.", "Чёрная дыра поглощает всё, что подходит слишком близко.",
+     "Black hole", "Devouring", "A region of space where gravity is so strong that not even light can escape.", "A black hole swallows everything that gets too close."],
+    ["Gravitation", "Gravitationell", "Den kraft som drar föremål mot varandra, till exempel mot jorden.", "Gravitationen håller kvar månen i sin bana.",
+     "Гравитация", "Гравитационный", "Сила, которая притягивает предметы друг к другу, например к Земле.", "Гравитация удерживает Луну на орбите.",
+     "Gravity", "Gravitational", "The force that pulls objects toward each other, for example toward the Earth.", "Gravity keeps the moon in its orbit."],
+    ["Atmosfär", "Skyddande", "Det lager av gas som omger en planet.", "Jordens atmosfär skyddar oss mot farlig strålning.",
+     "Атмосфера", "Защитный", "Слой газа, окружающий планету.", "Атмосфера Земли защищает нас от опасного излучения.",
+     "Atmosphere", "Protective", "The layer of gas that surrounds a planet.", "The Earth's atmosphere protects us from dangerous radiation."],
+    ["Vakuum", "Lufttomt", "Ett utrymme utan luft eller annat ämne.", "I rymdens vakuum kan inget ljud höras.",
+     "Вакуум", "Безвоздушный", "Пространство, в котором нет воздуха или другого вещества.", "В космическом вакууме не слышно звуков.",
+     "Vacuum", "Airless", "A space without air or any other substance.", "In the vacuum of space no sound can be heard."],
+    ["Ljusår", "Ofattbar", "Det avstånd som ljuset färdas på ett år, nästan tio biljoner kilometer.", "Den närmaste stjärnan ligger drygt fyra ljusår bort.",
+     "Световой год", "Огромный", "Расстояние, которое свет проходит за год, почти десять триллионов километров.", "Ближайшая звезда находится чуть более чем в четырёх световых годах.",
+     "Light-year", "Immense", "The distance light travels in a year, almost ten trillion kilometres.", "The nearest star is a little over four light-years away."],
+    ["Big Bang", "Explosiv", "Händelsen som enligt forskare startade universum för över 13 miljarder år sedan.", "Teorin om Big Bang förklarar hur universum började.",
+     "Большой взрыв", "Первичный", "Событие, с которого, по мнению учёных, более 13 миллиардов лет назад началась Вселенная.", "Теория Большого взрыва объясняет, как началась Вселенная.",
+     "Big Bang", "Primordial", "The event that, according to scientists, started the universe over 13 billion years ago.", "The Big Bang theory explains how the universe began."],
+    ["Mörk materia", "Osynlig", "Ett okänt ämne i rymden som man inte kan se men som påverkar galaxer.", "Forskare vet fortfarande inte vad mörk materia är.",
+     "Тёмная материя", "Загадочный", "Неизвестное вещество в космосе, которое нельзя увидеть, но которое влияет на галактики.", "Учёные до сих пор не знают, что такое тёмная материя.",
+     "Dark matter", "Mysterious", "An unknown substance in space that cannot be seen but affects galaxies.", "Scientists still do not know what dark matter is."],
+    ["Strålning", "Farlig", "Energi som rör sig genom rymden, till exempel ljus och värme.", "Strålningen i rymden kan vara farlig för astronauter.",
+     "Излучение", "Опасный", "Энергия, которая движется через космос, например свет и тепло.", "Излучение в космосе может быть опасным для астронавтов.",
+     "Radiation", "Dangerous", "Energy that moves through space, for example light and heat.", "Radiation in space can be dangerous for astronauts."],
+    ["Tyngdlöshet", "Svävande", "Det tillstånd när man känner sig helt utan tyngd, till exempel i rymden.", "I tyngdlöshet flyter allt omkring en.",
+     "Невесомость", "Парящий", "Состояние, когда человек совсем не чувствует своего веса, например в космосе.", "В невесомости всё вокруг плавает.",
+     "Weightlessness", "Floating", "The state of feeling no weight at all, for example in space.", "In weightlessness everything around you floats."]
+  ]
+});
+</script>
+<script>
+// ===== HIMMEL OCH RYMD, часть 3: группы 6-8 =====
+// Порядок: [svСущ, svПрил, svОбъяснение, svПример, ruСущ, ruПрил, ruОбъяснение, ruПример, enСущ, enПрил, enОбъяснение, enПример]
+
+addThemeGroup("rymd", {
+  title: ["Rymdfärd", "Космические полёты", "Space travel"],
+  icon: "🚀",
+  rows: [
+    ["Raket", "Raketdriven", "Ett fordon som drivs upp mot rymden av en kraftig motor.", "Raketen lyfte med eld och rök.",
+     "Ракета", "Ракетный", "Аппарат, который мощный двигатель поднимает в космос.", "Ракета поднялась в огне и дыму.",
+     "Rocket", "Rocket-powered", "A vehicle driven up toward space by a powerful engine.", "The rocket lifted off in fire and smoke."],
+    ["Rymdskepp", "Rymdgående", "Ett fordon som människor eller last färdas med i rymden.", "Rymdskeppet landade säkert på jorden.",
+     "Космический корабль", "Пилотируемый", "Аппарат, на котором люди или грузы летят в космосе.", "Космический корабль благополучно приземлился на Землю.",
+     "Spaceship", "Spacefaring", "A vehicle that people or cargo travel in through space.", "The spaceship landed safely on Earth."],
+    ["Rymdstation", "Bemannad", "En stor bas i rymden där astronauter bor och arbetar en längre tid.", "Astronauterna bor på rymdstationen i flera månader.",
+     "Космическая станция", "Орбитальный", "Большая станция в космосе, где астронавты живут и работают долгое время.", "Астронавты живут на космической станции несколько месяцев.",
+     "Space station", "Crewed", "A large base in space where astronauts live and work for a long time.", "The astronauts live on the space station for several months."],
+    ["Satellit", "Kretsande", "En farkost som kretsar runt jorden och till exempel skickar bilder eller signaler.", "Satelliten tar bilder av jorden.",
+     "Спутник", "Спутниковый", "Аппарат, который вращается вокруг Земли и, например, передаёт снимки или сигналы.", "Спутник снимает Землю.",
+     "Satellite", "Orbiting", "A craft that circles the Earth and, for example, sends pictures or signals.", "The satellite takes pictures of the Earth."],
+    ["Astronaut", "Modig", "En person som är tränad för att resa och arbeta i rymden.", "Astronauten tittade ner på jorden genom fönstret.",
+     "Астронавт", "Отважный", "Человек, обученный путешествовать и работать в космосе.", "Астронавт смотрел на Землю из иллюминатора.",
+     "Astronaut", "Brave", "A person trained to travel and work in space.", "The astronaut looked down at the Earth through the window."],
+    ["Rymddräkt", "Trycksatt", "En speciell dräkt som skyddar astronauten i rymden.", "Astronauten tog på sig rymddräkten före utgången.",
+     "Скафандр", "Герметичный", "Специальный костюм, защищающий астронавта в космосе.", "Астронавт надел скафандр перед выходом.",
+     "Spacesuit", "Pressurised", "A special suit that protects the astronaut in space.", "The astronaut put on the spacesuit before the spacewalk."],
+    ["Teleskop", "Kraftfull", "Ett instrument som gör att man kan se långt bort, till exempel stjärnor.", "Vi tittade på Saturnus genom ett teleskop.",
+     "Телескоп", "Мощный", "Прибор, с помощью которого можно видеть очень далёкие объекты, например звёзды.", "Мы смотрели на Сатурн в телескоп.",
+     "Telescope", "Powerful", "An instrument that lets you see far away, for example stars.", "We looked at Saturn through a telescope."],
+    ["Observatorium", "Vetenskaplig", "En byggnad med stora teleskop där forskare studerar himlen.", "Forskarna arbetar hela natten på observatoriet.",
+     "Обсерватория", "Научный", "Здание с большими телескопами, где учёные изучают небо.", "Учёные всю ночь работают в обсерватории.",
+     "Observatory", "Scientific", "A building with large telescopes where scientists study the sky.", "The researchers work all night at the observatory."],
+    ["Uppskjutning", "Lyckad", "När en raket eller satellit skickas upp i rymden.", "Hela landet tittade på uppskjutningen.",
+     "Запуск", "Успешный", "Когда ракету или спутник отправляют в космос.", "Вся страна смотрела на запуск.",
+     "Launch", "Successful", "When a rocket or satellite is sent up into space.", "The whole country watched the launch."],
+    ["Månlandning", "Historisk", "När ett rymdskepp landar på månen.", "Den första månlandningen skedde 1969.",
+     "Посадка на Луну", "Исторический", "Когда космический корабль садится на Луну.", "Первая посадка на Луну произошла в 1969 году.",
+     "Moon landing", "Historic", "When a spacecraft lands on the moon.", "The first moon landing took place in 1969."],
+    ["Rymdsond", "Obemannad", "En farkost utan människor som skickas ut för att undersöka planeter eller månar.", "Rymdsonden skickade bilder från Jupiter.",
+     "Космический зонд", "Беспилотный", "Аппарат без людей, который отправляют изучать планеты или спутники.", "Космический зонд прислал снимки Юпитера.",
+     "Space probe", "Uncrewed", "A craft without people that is sent out to study planets or moons.", "The space probe sent pictures from Jupiter."],
+    ["Rover", "Rullande", "Ett fordon på hjul som utforskar ytan på en planet eller måne.", "Rovern körde över Mars sandiga yta.",
+     "Планетоход", "Колёсный", "Аппарат на колёсах, исследующий поверхность планеты или спутника.", "Планетоход ехал по песчаной поверхности Марса.",
+     "Rover", "Wheeled", "A vehicle on wheels that explores the surface of a planet or moon.", "The rover drove across the sandy surface of Mars."]
+  ]
+});
+
+addThemeGroup("rymd", {
+  title: ["Verb", "Глаголы", "Verbs"],
+  icon: "🔤",
+  kind: "verb",
+  rows: [
+    ["Kretsa", "kretsar, kretsade, har kretsat", "När en himlakropp rör sig runt en annan i en bana.", "Jorden kretsar runt solen.",
+     "Вращаться по орбите", "вращается, вращалась", "Когда небесное тело движется вокруг другого по орбите.", "Земля вращается вокруг Солнца.",
+     "To orbit", "orbits, orbited, has orbited", "When a celestial body moves around another in an orbit.", "The Earth orbits the sun."],
+    ["Rotera", "roterar, roterade, har roterat", "När något snurrar runt sin egen axel.", "Jorden roterar ett varv på ett dygn.",
+     "Вращаться вокруг оси", "вращается, вращалась", "Когда что-то крутится вокруг своей оси.", "Земля делает один оборот вокруг своей оси за сутки.",
+     "To rotate", "rotates, rotated, has rotated", "When something spins around its own axis.", "The Earth rotates once in a day."],
+    ["Lysa", "lyser, lyste, har lyst", "När något sänder ut ljus.", "Stjärnorna lyser på natten.",
+     "Светить", "светит, светил", "Когда что-то излучает свет.", "Звёзды светят ночью.",
+     "To shine", "shines, shone, has shone", "When something gives off light.", "The stars shine at night."],
+    ["Tindra", "tindrar, tindrade, har tindrat", "När en stjärna ser ut att blinka med ett litet, klart ljus.", "Stjärnorna tindrar på himlen.",
+     "Мерцать", "мерцает, мерцал", "Когда звезда как будто мигает маленьким ясным светом.", "Звёзды мерцают на небе.",
+     "To twinkle", "twinkles, twinkled, has twinkled", "When a star seems to blink with a small, clear light.", "The stars twinkle in the sky."],
+    ["Glimma", "glimmar, glimmade, har glimmat", "När något lyser svagt.", "Ett svagt ljus glimmade långt borta.",
+     "Слабо светиться", "светится, светился", "Когда что-то светит еле-еле.", "Вдалеке слабо светился огонёк.",
+     "To glimmer", "glimmers, glimmered, has glimmered", "When something shines faintly.", "A faint light glimmered far away."],
+    ["Gå upp", "går upp, gick upp, har gått upp", "När solen eller månen kommer upp över horisonten.", "Solen går upp klockan fem.",
+     "Восходить", "восходит, восходил", "Когда Солнце или Луна поднимаются над горизонтом.", "Солнце восходит в пять часов.",
+     "To rise", "rises, rose, has risen", "When the sun or moon comes up over the horizon.", "The sun rises at five o'clock."],
+    ["Gå ned", "går ned, gick ned, har gått ned", "När solen eller månen försvinner under horisonten.", "Solen går ned tidigt på vintern.",
+     "Заходить", "заходит, заходил", "Когда Солнце или Луна скрываются за горизонтом.", "Зимой Солнце заходит рано.",
+     "To set", "sets, set, has set", "When the sun or moon disappears below the horizon.", "The sun sets early in winter."],
+    ["Skjuta upp", "skjuter upp, sköt upp, har skjutit upp", "När man skickar upp en raket eller satellit i rymden.", "De ska skjuta upp en ny satellit nästa vecka.",
+     "Запускать", "запускает, запускал", "Когда ракету или спутник отправляют в космос.", "На следующей неделе они запустят новый спутник.",
+     "To launch", "launches, launched, has launched", "When a rocket or satellite is sent up into space.", "They will launch a new satellite next week."],
+    ["Landa", "landar, landade, har landat", "När ett flygande eller fallande föremål kommer ner på marken.", "Rymdkapseln landar i havet.",
+     "Приземляться, садиться", "приземляется, приземлялся", "Когда летящий или падающий предмет опускается на землю.", "Космическая капсула приводняется в океане.",
+     "To land", "lands, landed, has landed", "When a flying or falling object comes down to the ground.", "The space capsule lands in the sea."],
+    ["Observera", "observerar, observerade, har observerat", "När man tittar noga på något för att lära sig mer om det.", "Forskarna observerar stjärnorna med teleskop.",
+     "Наблюдать", "наблюдает, наблюдал", "Когда внимательно смотрят на что-то, чтобы узнать об этом больше.", "Учёные наблюдают за звёздами в телескоп.",
+     "To observe", "observes, observed, has observed", "When you look closely at something to learn more about it.", "The scientists observe the stars with telescopes."]
+  ]
+});
+
+addThemeGroup("rymd", {
+  title: ["Adjektiv", "Прилагательные", "Adjectives"],
+  icon: "🏷️",
+  kind: "adj",
+  rows: [
+    ["Stjärnklar", "stjärnklart, stjärnklara", "När himlen är klar och många stjärnor syns.", "Det var en kall och stjärnklar natt.",
+     "Звёздный (о небе)", "звёздное, звёздные", "Когда небо ясное и видно много звёзд.", "Это была холодная звёздная ночь.",
+     "Starry (clear)", "(no comparison)", "When the sky is clear and many stars can be seen.", "It was a cold and starry night."],
+    ["Oändlig", "oändligt, oändliga", "Som aldrig tar slut och inte har någon gräns.", "Rymden verkar oändlig.",
+     "Бесконечный", "бесконечное, бесконечные", "Который никогда не кончается и не имеет границ.", "Космос кажется бесконечным.",
+     "Infinite", "(no comparison)", "Which never ends and has no limit.", "Space seems infinite."],
+    ["Kosmisk", "kosmiskt, kosmiska", "Som har med universum och rymden att göra.", "Forskare undersöker kosmisk strålning.",
+     "Космический", "космическое, космические", "Связанный со вселенной и космосом.", "Учёные изучают космическое излучение.",
+     "Cosmic", "(no comparison)", "Having to do with the universe and space.", "Scientists study cosmic radiation."],
+    ["Himmelsk", "himmelskt, himmelska", "Som har med himlen att göra.", "Stjärnor och planeter är himmelska kroppar.",
+     "Небесный", "небесное, небесные", "Относящийся к небу.", "Звёзды и планеты — небесные тела.",
+     "Celestial", "(no comparison)", "Having to do with the sky.", "Stars and planets are celestial bodies."],
+    ["Avlägsen", "avlägset, avlägsna", "Mycket långt bort.", "Den avlägsna galaxen syns knappt.",
+     "Далёкий", "далёкое, далёкие", "Находящийся очень далеко.", "Далёкую галактику почти не видно.",
+     "Distant", "more distant, most distant", "Very far away.", "The distant galaxy can barely be seen."],
+    ["Glödande", "glödande (ändras inte)", "Så varmt att det lyser rött eller vitt.", "Solen är en glödande gasboll.",
+     "Раскалённый", "раскалённое, раскалённые", "Такой горячий, что светится красным или белым.", "Солнце — раскалённый газовый шар.",
+     "Glowing", "(no comparison)", "So hot that it shines red or white.", "The sun is a glowing ball of gas."],
+    ["Mörk", "mörkt, mörka", "När det finns lite eller inget ljus.", "Rymden är mörk och kall.",
+     "Тёмный", "тёмное, тёмные", "Когда света мало или нет совсем.", "Космос тёмный и холодный.",
+     "Dark", "darker, darkest", "When there is little or no light.", "Space is dark and cold."]
+  ]
+});
+</script>
 </body>
 </html>
